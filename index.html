@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Musée des Briques</title>
+<meta name="claude:search" content="Le Musée des Briques : jeu incrémental 3D en vue à la première personne, entre jeu de construction, de gestion et de musée. On creuse une montagne de 100 000 briques à tenons (jusqu'à un million au choix) dans un entrepôt, on peint les couleurs qui manquent, on construit 128 œuvres brique par brique, puis on les expose et on se promène parmi les visiteurs. Les billets paient sacs, aspirateurs, convoyeurs, robots et nouvelles salles. Briques réalistes aux couleurs vives, partie enregistrée toute seule, et une histoire cachée dans le tas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+<style>body{background:#1b1d22}</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Le Musée des Briques, vue du joueur"></canvas>
+<div id="tactile"></div>
+<div id="manche"><i></i></div>
+
+<div id="hud" class="off">
+  <div id="caisse" class="br j"><b id="sous-argent">0 €</b><span id="sous-rev"></span></div>
+  <div id="gains"></div>
+  <div id="buts" aria-live="polite"></div>
+  <div id="mont"><p><b id="mont-n"></b><span>briques dans la montagne</span></p><div id="envie" class="br cache"></div></div>
+  <div id="toasts" role="status"></div>
+  <div id="mire"></div>
+  <div id="invite" class="cache"></div>
+  <div id="repere" class="cache"><i></i><span></span></div>
+  <div id="sac" class="br"><div><span id="sac-nom"></span><b id="sac-n"></b></div><div id="sacbar"></div></div>
+  <div id="coul"></div>
+  <div id="conv" class="cache"></div>
+  <div id="fiche" class="cache"></div>
+  <div id="sous"></div>
+</div>
+
+<div id="doigts">
+  <button id="bt-menu" aria-label="Tablette">Menu</button>
+  <button id="bt-coul" aria-label="Couleur suivante">Couleur</button>
+  <button id="bt-saut" aria-label="Sauter">Saut</button>
+  <button id="bt-e" aria-label="Utiliser">Utiliser</button>
+  <span></span>
+  <button id="bt-agir" aria-label="Ramasser ou poser">Agir</button>
+</div>
+
+<div id="tab" class="cache"><nav id="onglets"></nav><main id="corps"></main></div>
+
+<div id="titre">
+  <h1>Le Musée des Briques</h1>
+  <p id="accroche">On déplie les plans, on compte les briques...</p>
+  <div id="charge"><i></i></div>
+  <div class="li" id="menu"></div>
+</div>
+
+<script src="js/maths.js"></script>
+<script src="js/briques.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/geometrie.js"></script>
+<script src="js/panneaux.js"></script>
+<script src="js/plans.js"></script>
+<script src="js/fiches.js"></script>
+<script src="js/tas.js"></script>
+<script src="js/etat.js"></script>
+<script src="js/son.js"></script>
+<script src="js/objets.js"></script>
+<script src="js/monde.js"></script>
+<script src="js/chantier.js"></script>
+<script src="js/machines.js"></script>
+<script src="js/musee.js"></script>
+<script src="js/robots.js"></script>
+<script src="js/commandes.js"></script>
+<script src="js/histoire.js"></script>
+<script src="js/editeur.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/joueur.js"></script>
+<script src="js/interface.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>
