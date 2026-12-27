@@ -136,9 +136,9 @@ const Jeu = {
     M.replaceChildren(h('div', { class: 'boites' }, L.map(ligne)), h('div', { class: 'li' }, h('button', { class: 'act', on: () => this.nouvelle(), disabled: L.length >= Sauve.MAX }, 'Nouvelle partie'), h('button', { class: 'act sec', on: () => this.menu(this.entame()) }, 'Retour')));
   },
   supprime(id) { Sauve.supprime(id); const L = Sauve.liste(); if (id === Sauve.id) { if (L.length) this.ouvre(L[0].id); else return this.nouvelle(); } this.parties(); },
-  quitteVers() { if (Reseau.invite) return; Sauve.ecrit(true); try { sessionStorage.setItem(CLE + '-liste', '1'); } catch (e) { } if (Reseau.hote) Reseau.ferme(); setTimeout(() => location.reload(), Sauve.lu ? 700 : 150); },
+  quitteVers() { if (Reseau.invite) return; Sauve.ecrit(true); try { sessionStorage.setItem(CLE + '-liste', '1'); } catch (e) { } if (Reseau.hote) Reseau.ferme(true); setTimeout(() => location.reload(), Sauve.lu ? 700 : 150); },
   lance() {
-    if (this.commence || !this.pret) return; if (this.finit) this.finit(); if (!Reseau.invite) Sauve.passe(Sauve.id); Son.init(); Son.volumes(E.opt.son, E.opt.mus); const C = Moteur.cam; this.dep = { p: C.p.slice(), yaw: C.yaw, pitch: C.pitch, fov: C.fov }; this.intro = 1; this.commence = true; Titre.ecroule(); Interface.$('titre').remove(); Interface.$('hud').classList.remove('off'); Entree.capture(); this.absence(Math.max(0, (Date.now() - E.vu) / 1000)); E.vu = Date.now(); Interface.sale();
+    if (this.commence || !this.pret) return; if (this.finit) this.finit(); if (!Reseau.invite) Sauve.passe(Sauve.id); Son.init(); Son.volumes(E.opt.son, E.opt.mus); const C = Moteur.cam; this.dep = { p: C.p.slice(), yaw: C.yaw, pitch: C.pitch, fov: C.fov }; this.intro = 1; this.commence = true; if (!Reseau.invite) Reseau.rouvre(); Titre.ecroule(); Interface.$('titre').remove(); Interface.$('hud').classList.remove('off'); Entree.capture(); this.absence(Math.max(0, (Date.now() - E.vu) / 1000)); E.vu = Date.now(); Interface.sale();
   },
   demonte() { for (const s of Chantier.sites) s.vide(); Robots.vide(); Vol.vide(); Musee.Vis.L.length = 0; },
   recharge(o) { Sauve.charge(o); E.vu = Date.now(); try { localStorage.setItem(Sauve.cle(Sauve.id), JSON.stringify(E, (k, v) => k[0] === '_' ? undefined : v)); } catch (e) { } this.commence = false; location.reload(); },

@@ -13,7 +13,7 @@ const Liaison = (() => {
   let bibli = null; const charge = () => window.Peer ? Promise.resolve() : bibli || (bibli = new Promise((ok, non) => { const e = document.createElement('script'); e.src = BIBLI; e.integrity = SCEAU; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = () => { bibli = null; e.remove(); non(erreur('panne')); }; document.head.append(e); }));
   /* s'inscrire auprès du service sous un nom ; en cas de coupure on se réinscrit, sans toucher aux liaisons déjà faites */
   async function inscrit(id, jeton) {
-    await charge(); const p = id ? new window.Peer(id, { token: jeton, debug: 0 }) : new window.Peer({ debug: 0 }); let t = 0; p.on('disconnected', () => { clearTimeout(t); t = setTimeout(() => { if (!p.destroyed && p.disconnected) try { p.reconnect(); } catch (e) { } }, 3000); });
+    await charge(); const p = id ? new window.Peer(id, { token: jeton, debug: 0 }) : new window.Peer({ debug: 0 }); let t = 0; p.on('disconnected', () => { clearTimeout(t); t = setTimeout(() => { if (!p.destroyed && p.disconnected) try { p.reconnect(); } catch (e) { } }, 3000); }); const rac = () => { for (const L of Object.values(p.connections || {})) for (const c of L) try { if (c.open && c.dataChannel) c.dataChannel.send('{"adieu":1}'); c.close(); } catch (e) { } p.destroy(); }; actifs.add(rac); p.on('close', () => actifs.delete(rac));
     await new Promise((ok, non) => { const f = setTimeout(() => p.disconnected || p.destroyed ? non(erreur('panne')) : ok(), 7000); p.on('open', () => { clearTimeout(f); ok(); }); p.on('error', e => { clearTimeout(f); non(erreur(e && e.type === 'unavailable-id' ? 'pris' : 'panne')); }); }).catch(e => { p.destroy(); throw e; }); return p;
   }
   /* le salon : mêmes appels que la « room » de Claude, pour que reseau.js n'y voie pas de différence */
@@ -26,7 +26,7 @@ const Liaison = (() => {
   }
   const envoie = (ch, m, important) => { if (!ch || ch.readyState !== 'open' || !important && ch.bufferedAmount > 60000) return false; if (ch.bufferedAmount > 4e6) return false; try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; } };
   /* surveille une liaison ; mort() n'est appelé qu'une fois */
-  function ligne(c, mort) { let fini = false, t = 0; const L = { c, get ch() { return c.open ? c.dataChannel : null; }, coupe() { if (fini) return; fini = true; clearTimeout(t); try { c.close(); } catch (e) { } mort(); } }; c.on('close', L.coupe); c.on('error', L.coupe); c.on('open', () => { const pc = c.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { const s = pc.connectionState; clearTimeout(t); if (s === 'failed' || s === 'closed') L.coupe(); else if (s === 'disconnected') t = setTimeout(L.coupe, 9000); }); }); return L; }
+  function ligne(c, mort) { let fini = false, t = 0; const L = { c, get ch() { return c.open ? c.dataChannel : null; }, coupe() { if (fini) return; fini = true; clearTimeout(t); try { c.close(); } catch (e) { } mort(); } }; c.on('close', L.coupe); c.on('error', L.coupe); c.on('open', () => { const pc = c.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { const s = pc.connectionState; clearTimeout(t); if (s === 'failed' || s === 'closed') L.coupe(); else if (s === 'disconnected') t = setTimeout(L.coupe, 4000); }); }); return L; }
   const lit = t => { if (typeof t !== 'string' || t.length > 9000) return null; try { const m = JSON.parse(t); return m && typeof m === 'object' ? m : null; } catch (x) { return null; } };
 
   async function heberge(code, jeton) {
@@ -36,7 +36,7 @@ const Liaison = (() => {
       const src = String(c.peer || ''); if (!vivant || !/^[a-zA-Z0-9-]{6,60}$/.test(src) || src === HOTE || L.has(src) || L.size >= 8) { try { c.close(); } catch (e) { } return; }
       const l = ligne(c, () => { if (L.get(src) !== l) return; L.delete(src); sale.delete(src); S.ote(src); for (const q of L.values()) envoie(q.ch, { x: src }, true); }); L.set(src, l); setTimeout(() => { if (!c.open) l.coupe(); }, 25000); let jet = 120, tj = performance.now();
       c.on('open', () => { envoie(l.ch, { ici: 1 }, true); for (const q of S.peers()) if (q.peer !== src) envoie(l.ch, { p: q.peer, d: relai(q.presence) }, true); });
-      c.on('data', t => { const n = performance.now(); jet = Math.min(120, jet + (n - tj) / 1000 * 60); tj = n; if (jet < 1) return; jet--; const q = lit(t); if (!q || typeof q.d !== 'object' || !q.d || Array.isArray(q.d) || L.get(src) !== l) return; S.met(src, q.d); sale.add(src); });
+      c.on('data', t => { const n = performance.now(); jet = Math.min(120, jet + (n - tj) / 1000 * 60); tj = n; if (jet < 1) return; jet--; const q = lit(t); if (q && q.adieu) return l.coupe(); if (!q || typeof q.d !== 'object' || !q.d || Array.isArray(q.d) || L.get(src) !== l) return; S.met(src, q.d); sale.add(src); });
     });
     const flot = setInterval(() => { for (const id of sale) { const p = S.P.get(id); if (p) for (const [k, l] of L) if (k !== id) envoie(l.ch, { p: id, d: relai(p.presence) }); } sale.clear(); }, 60);
     return { ...S, emit: async (t, d) => { for (const l of L.values()) envoie(l.ch, { e: d }, true); }, presence: async p => { S.fond(p); sale.add(HOTE); }, retire: id => { const l = L.get(id); if (l) setTimeout(l.coupe, 700); }, leave: async () => { vivant = false; clearInterval(flot); for (const l of [...L.values()]) l.coupe(); setTimeout(() => p.destroy(), 300); } };
@@ -45,9 +45,11 @@ const Liaison = (() => {
     const p = await inscrit(), moi = p.id, S = salon(moi); let sale = false, vivant = true, ok, non; const lien = new Promise((a, b) => { ok = a; non = b; }); lien.catch(() => { });
     p.on('error', e => non(erreur(e && e.type === 'peer-unavailable' ? 'absent' : 'panne'))); const c = p.connect(PREFIXE + code, { serialization: 'raw', reliable: true, label: 'jeu' }), l = ligne(c, () => { non(erreur('bloque')); S.ote(HOTE); });
     const flot = setInterval(() => { if (sale && envoie(l.ch, { d: S.P.get(moi).presence })) sale = false; }, 40), fin = () => { vivant = false; clearInterval(flot); l.coupe(); setTimeout(() => p.destroy(), 300); };
-    c.on('open', () => ok()); c.on('data', t => { const m = lit(t); if (!m || !vivant) return; if (m.e) S.entend(HOTE, m.e); else if (m.x) S.ote(String(m.x)); else if (m.p && m.d && typeof m.d === 'object' && m.p !== moi) S.met(String(m.p), m.d); });
+    c.on('open', () => ok()); c.on('data', t => { const m = lit(t); if (!m || !vivant) return; if (m.adieu) { S.entend(HOTE, { e: [[0, 'fin', 1]] }); return; } if (m.e) S.entend(HOTE, m.e); else if (m.x) S.ote(String(m.x)); else if (m.p && m.d && typeof m.d === 'object' && m.p !== moi) S.met(String(m.p), m.d); });
     const t = setTimeout(() => non(erreur(c.peerConnection && c.peerConnection.remoteDescription ? 'bloque' : 'absent')), 22000); try { await lien; } catch (e) { fin(); throw e; } finally { clearTimeout(t); }
     return { ...S, emit: async () => { }, presence: async q => { S.fond(q); sale = true; }, leave: async () => fin() };
   }
+  /* onglet fermé ou rechargé : on raccroche tout de suite, pour disparaître aussitôt chez les autres */
+  const actifs = new Set(); addEventListener('pagehide', () => { for (const f of actifs) try { f(); } catch (e) { } });
   return { HOTE, alea, propre, valide, heberge, rejoint, possible: () => !(window.claude && window.claude.use) && typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function' };
 })();
