@@ -149,7 +149,7 @@ const Jeu = {
 const Scene = {
   force: false,
   zones() {
-    const c = Moteur.cam, z = Monde.ou(...c.p), f = c.fru, L = [], a = n => { const q = Monde.Z[n]; if (q && !L.includes(q) && Frustum.box(f, ...q.bb)) L.push(q); }, P = Monde3.porteM > .01, salles = () => { for (let i = 0; i < 10; i++) a('salle' + i); };
+    const c = Moteur.cam, z = Monde.ou(...c.p), f = c.fru, L = [], a = n => { const q = Monde.Z[n]; if (q && !L.includes(q) && Frustum.box(f, ...q.bb)) L.push(q); }, P = Monde3.porteM > .01, salles = () => { for (let i = 0; i < 10; i++) { const s = i & 1 ? 1 : -1, zc = Monde.salleZ(i >> 1) - 7.5; if (z === 'salle' + i || Frustum.box(f, s * 8.25 - .5, 0, zc - 3, s * 8.25 + .5, 6.2, zc + 3)) a('salle' + i); } };
     if (z === 'hangar') { a('hangar'); return L; } if (z === 'sous' || z === 'coffre') { a('sous'); a('entrepot'); } else if (c.p[2] > -12.2) { a('entrepot'); a('atelier'); if (E.zones.palettes) a('palettes'); if (E.zones.silo) a('silo'); if (E.zones.sous) a('sous'); if (Camion.porte > .02) a('cour'); if (P) { a('nef'); a('salle0'); a('salle1'); a('dehors'); } } else { a('nef'); salles(); if (E.hall || z === 'hall') a('hall'); if (c.p[2] > -34) a('dehors'); if (P) { a('atelier'); a('entrepot'); } } return L;
   },
   ombre(SP, k, f) {
