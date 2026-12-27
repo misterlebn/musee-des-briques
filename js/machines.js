@@ -64,7 +64,7 @@ const Convoyeurs = {
   maj(dt) {
     if (!this.G.size) return; const r = Math.max(2, val('tapis')), v = r * .26; this.tour = (this.tour + dt * v) % 1; let act = 0, pr = null, dm = 1e9;
     for (const c of this.G.values()) {
-      if (c.t) { this.griffe(c, dt); continue; } if (c.f.length) { c.a += dt * r; while (c.a >= 1 && c.f.length) { if (!this.entre(c, c.f[0], 0)) { c.a = Math.min(c.a, 1); break; } c.f.shift(); c.a -= 1; } } let lim = 9; for (let i = 0; i < c.L.length; i++) { const q = c.L[i]; q.l = Math.abs(q.l) < .01 ? 0 : damp(q.l, 0, 9, dt); q.p = Math.min(q.p + v * dt, lim - .24); lim = q.p; act++; if (q.p >= 1) { const [dx, dz] = DIRS[c.d], X = c.x + dx, Z = c.z + dz; if (this.puits(X, Z)) { Tremie.entre(q.c, 1); Interface.stockSale = true; if (Math.random() < .15) Son.clic(.2, 1, [X + .5, .6, Z + .5]); c.L.splice(i--, 1); lim = 9; continue; } const n = this.G.get(this.cle(X, Z)); let ok = false; if (n && !n.t) { const rel = (n.d - c.d + 4) % 4; if (rel === 0) ok = this.entre(n, q.c, 0, q.f); else if (rel !== 2) ok = this.entre(n, q.c, rel === 1 ? -1 : 1, q.f); } if (ok) { c.L.splice(i--, 1); lim = 9; } else { q.p = 1; lim = 1; c.b = 1; } } }
+      if (c.t) { this.griffe(c, dt); continue; } if (c.f.length) { c.a += dt * r; while (c.a >= 1 && c.f.length) { if (!this.entre(c, c.f[0], 0)) { c.a = Math.min(c.a, 1); break; } c.f.shift(); c.a -= 1; } } let lim = 9; for (let i = 0; i < c.L.length; i++) { const q = c.L[i]; q.l = Math.abs(q.l) < .01 ? 0 : damp(q.l, 0, 9, dt); q.p = Math.min(q.p + v * dt, lim - .24); lim = q.p; act++; if (q.p >= 1) { const [dx, dz] = DIRS[c.d], X = c.x + dx, Z = c.z + dz; if (this.puits(X, Z)) { Tremie.entre(q.c, 1); Interface.stockSale = true; if (Math.random() < .15) Son.clic(.2, 1, [X + .5, .6, Z + .5]); c.L.splice(i--, 1); lim = 9; continue; } if (Decolor.bouche(X, Z) && c.d === 2 && E.zones.silo) { if (!Decolor.bon(q.c)) Tremie.entre(q.c, 1); else if (!Decolor.entre(q.c, 1)) { q.p = 1; lim = 1; c.b = 1; continue; } c.L.splice(i--, 1); lim = 9; continue; } const n = this.G.get(this.cle(X, Z)); let ok = false; if (n && !n.t) { const rel = (n.d - c.d + 4) % 4; if (rel === 0) ok = this.entre(n, q.c, 0, q.f); else if (rel !== 2) ok = this.entre(n, q.c, rel === 1 ? -1 : 1, q.f); } if (ok) { c.L.splice(i--, 1); lim = 9; } else { q.p = 1; lim = 1; c.b = 1; } } }
       if (c.L.length) { const d = Math.hypot(c.x - Joueur.p[0], c.z - Joueur.p[2]); if (d < dm) { dm = d; pr = c; } }
     } Son.boucle('tapis', act ? .10 : 0, 1, pr ? [pr.x, .3, pr.z] : null);
   },
@@ -92,6 +92,36 @@ const Caisses = {
   prepare(v, cam) { if (!E.zones.palettes) return; for (const c of this.L) { if (c.n <= 0 || !Frustum.sphere(cam.fru, c.x, .5, c.z, 1)) continue; const pr = Math.hypot(c.x - cam.p[0], c.z - cam.p[2]) < 12, y = .14 + c.n / 90 * .72, r = rng(c.x * 7 + c.z | 0); if (!c.o) continue; for (let i = 0; i < 26; i++) { const a = r() * TAU, q = Q4.mul(Q4.axis([0, 1, 0], a), Q4.axis([1, 0, 0], (r() - .5) * .9)); v.add(Math.floor(r() * 4), pr, c.x + (r() - .5) * .92, y + (r() - .5) * .09, c.z + (r() - .5) * .92, 1, ...q, c.c, 0); } } },
   opaque(f, SP) { if (!E.zones.palettes) return; for (const c of this.L) { if (!Frustum.sphere(f, c.x, .5, c.z, 1)) continue; const M = M4.trs([c.x, 0, c.z], (c.x * 13 + c.z) % 1 * .16 - .08); SP ? Moteur.decorOmbre(Objets.caisse, M, SP) : Moteur.decor(Objets.caisse, M); if (!c.o) { const K = M4.mul(M, M4.trs([0, 1, 0])); SP ? Moteur.decorOmbre(Objets.couvercle, K, SP) : Moteur.decor(Objets.couvercle, K); if (!SP) Moteur.decor(Unites.blanc, M4.mul(M, M4.trs([0, .55, .63], 0, [.42, .3, .02])), hexRgb(COULEURS[c.c].hex)); } else if (c.n > 0 && !SP) Moteur.decor(Unites.blanc, M4.mul(M, M4.trs([0, (.14 + c.n / 90 * .72) / 2, 0], 0, [1.14, .1 + c.n / 90 * .72 - .1, 1.14])), V.mul(hexRgb(COULEURS[c.c].hex), .5)); } },
 };
+/* ---------- décolorant (dans le silo) : du rouge, du jaune ou du bleu, il en sort du blanc ---------- */
+const Decolor = {
+  x: 30.5, z: 52, y: 2, r: .95, MAX: 4000, a: 0, tour: 0, vu: 0, der: 1,
+  bon: c => c >= 1 && c <= 3, place() { return Math.max(0, this.MAX - Math.ceil(E.decol)); }, debit: () => Math.max(10, val('peinture') * 1.5), plein: () => E.stock[4] >= capStock(), marche() { return E.decol > 0 && !this.plein(); },
+  bouche: (x, z) => z === 52 && x >= 28 && x <= 32, // les cases où un convoyeur peut se vider
+  /* une machine posée après coup : les convoyeurs qui passaient là sont remboursés */
+  init() { this.a = 0; if (Reseau.invite) return; let n = 0; for (const [k, c] of [...Convoyeurs.G]) if (c.x >= 27 && c.x <= 33 && c.z >= 52 && c.z <= 55) { Convoyeurs.G.delete(k); E.argent += c.t ? 180 : Convoyeurs.pTapis; n++; } if (n) E.tapis = [...Convoyeurs.G.values()].map(c => [c.x, c.z, c.d, c.t]); },
+  entre(c, n) { this.der = c; if (Reseau.invite) return n; n = Math.min(n, this.place()); E.decol += n; return n; },
+  depose() { // le joueur vide dans la machine les couleurs qu'elle accepte
+    const L = []; let t = 0; for (const c of [1, 2, 3]) { const n = Math.min(E.sac[c], this.place() - t); if (n > 0) { L.push(c, n); t += n; } }
+    if (!t) { Son.refus(); Interface.toast(this.place() ? 'Il faut du rouge, du jaune ou du bleu dans le sac.' : 'La machine est pleine : laissez-la tourner un peu.', 'non', 3.5); return; }
+    for (let i = 0; i < L.length; i += 2) { E.sac[L[i]] -= L[i + 1]; if (!Reseau.invite) this.entre(L[i], L[i + 1]); } if (Reseau.invite) { Reseau.decolore(L); E.decol += t; }
+    const m = Math.min(36, t); for (let i = 0; i < m; i++) Vol.vers({ p: Joueur.main([.12 + (Math.random() - .5) * .3, -.5, -.8]), c: L[Math.floor(i / m * L.length / 2) * 2], f: Math.floor(Math.random() * 4), cible: this.trou(), dur: .5, ret: i * .014, arc: .4, e0: .3, e1: .9, cache: true }); Son.verse(Math.min(36, 8 + t / 3), .6, [this.x, 1.6, this.z], .4);
+    if (this.plein()) Interface.toast('Tube blanc plein : la machine attend qu\'il se vide.', '', 4); Interface.sale(); Sauve.bientot();
+  },
+  trou() { return [this.x + (Math.random() - .5) * .8, this.y + (Math.random() - .5) * .8, this.z + .1]; },
+  maj(dt) {
+    if (!E.zones.silo) return; const on = this.marche(); this.v = damp(this.v || 0, on ? 1 : 0, 2, dt); this.tour += dt * 3.4 * this.v; if (!on) { this.a = 0; return; }
+    if (Math.random() < dt * 2.5) Son.spray([this.x, 1.6, this.z]); this.a += dt * this.debit(); let k = Math.floor(this.a); if (!k) return; this.a -= k;
+    if (!Reseau.invite) { k = Math.min(k, Math.ceil(E.decol), Math.ceil(capStock() - E.stock[4])); E.decol = Math.max(0, E.decol - k); Tremie.entre(4, k); Interface.stockSale = true; }
+    if ((this.vu -= dt * 60) <= 0) { this.vu = 9; Vol.vers({ p: [this.x + 1.5, 3.7, this.z + 1.4], c: 4, f: 2, cible: [this.x + 1.5, 8.6, this.z + 1.4], dur: .7, arc: 0, e0: .9, e1: .7 }); }
+  },
+  /* les briques qui tournent derrière le hublot : colorées en bas de cycle, blanches ensuite */
+  prepare(v, cam) {
+    if (!E.zones.silo || !(E.decol > 0) || !Frustum.sphere(cam.fru, this.x, this.y, this.z, 1.3)) return; const pr = Math.hypot(this.x - cam.p[0], this.z - cam.p[2]) < 12, n = Math.min(30, 6 + Math.ceil(E.decol / 8)), r = rng(77);
+    for (let i = 0; i < n; i++) { const R = .18 + r() * .58, a = this.tour * (.75 + r() * .5) + r() * TAU, w = r() * TAU, q = Q4.mul(Q4.axis([0, 0, 1], a + w), Q4.axis([1, 0, 0], r() * 3)); v.add(Math.floor(r() * 4), pr, this.x + Math.cos(a) * R, this.y + Math.sin(a) * R, this.z - .1 - r() * .12, 1, ...q, i % 5 < 2 ? 4 : 1 + i % 3, 0); }
+  },
+  opaque(f) { if (!E.zones.silo || !Frustum.sphere(f, this.x, this.y, this.z, 3)) return; const on = this.marche(), c = on ? (Math.sin(Jeu.temps * 6) > 0 ? [.2, 1.1, .4] : [.1, .5, .2]) : E.decol > 0 ? [1.2, .5, .05] : [.25, .28, .32]; Moteur.decor(Unites.lum, M4.trs([this.x + 1.9, 3.12, this.z - .03], 0, [.2, .2, .06]), c); Moteur.decor(Unites.lum, M4.trs([this.x - 1.3, 3.12, this.z - .03], 0, [1.1, .14, .04]), [.05, .06, .08]); const p = clamp(E.decol / this.MAX, 0, 1); if (E.decol > 0) { const l = 1.06 * Math.max(.03, Math.sqrt(p)); Moteur.decor(Unites.lum, M4.trs([this.x - .77 - l / 2, 3.12, this.z - .055], 0, [l, .09, .02]), [.3, .75, 1.3]); } },
+};
+
 /* ---------- silos ---------- */
 const Silos = {
   P: [0, 1, 2].map(k => ({ x: 43.4, z: 28.6 + k * 11, c: k + 1 })), init() { if (!E.vannes) E.vannes = [0, 0, 0]; this.a = [0, 0, 0]; }, remplit(k, dt) { const cap = val('sac'), p = this.P[k]; if (nbSac() >= cap) { if (E.t - (Joueur._pl || -9) > 3) { Joueur._pl = E.t; Son.refus(); Interface.secoue('sac'); } return; } Joueur.acc += dt * Math.max(26, val('outil')); const n = Math.min(Math.floor(Joueur.acc), cap - nbSac()); if (Reseau.invite && n > 0) Reseau.silo(k, n); Joueur.acc -= Math.floor(Joueur.acc); for (let i = 0; i < n; i++) { if (i < 6) Joueur.gagne(p.c, [p.x + (Math.random() - .5) * .3, 1.3, p.z + (Math.random() - .5) * .3]); else { E.sac[p.c]++; E.ramasse++; } } if (Math.random() < .5) Son.clic(.3, .8 + Math.random() * .5, [p.x, 1, p.z]); Interface.sac(p.c); },

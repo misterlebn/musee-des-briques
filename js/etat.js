@@ -27,6 +27,7 @@ const ROBOTS = {
   peint: { nom: 'Gouache', role: 'Peintre', desc: 'Prépare tout seul les couleurs qui manquent pour le plan en cours.', aide: "Il lance la peinture dès qu'il manque une couleur, si les pigments et les briques blanches sont en stock. Il ne découvre pas de nouvelle recette.", p: 2500, k: 1, max: 1, col: 7 },
   pose: { nom: 'Clac', role: 'Monteur', desc: 'Pose des briques avec vous. Il vous laisse toujours la dernière.', aide: "Il construit pendant que vous faites autre chose, tant que les bonnes couleurs sont en stock. La dernière brique attend votre clic.", p: 3800, k: 2.4, max: 4, col: 3 },
   livre: { nom: 'Carton', role: 'Livreur', desc: 'Prépare les commandes de briques en vrac dès que le stock le permet.', aide: "Seulement pour les commandes que vous avez acceptées. Les briques partent de votre stock et l'argent arrive tout seul.", p: 8500, k: 1, max: 1, col: 6 },
+  lave: { nom: 'Savon', role: 'Blanchisseur', desc: 'Porte du rouge, du jaune et du bleu des silos au décolorant, sans s\'arrêter.', aide: "Le blanc arrive tout seul dans votre stock. Savon se repose quand le tube blanc est plein. Il travaille au Silo, qui doit être ouvert.", p: 14000, k: 1, max: 1, col: 9, zone: 'silo' },
   guide: { nom: 'Plumeau', role: 'Médiateur', desc: 'Accueille le public et récolte les pourboires. +8 % de revenus chacun.', aide: "Le bonus est permanent, et il ramasse les pièces que les visiteurs laissent par terre.", p: 6500, k: 2.2, max: 3, col: 8 },
 };
 const ROBOT_UP = {
@@ -36,7 +37,7 @@ const ROBOT_UP = {
 };
 const ZONES = {
   palettes: { nom: 'Hangar des palettes', p: 5500, desc: 'Des caisses pleines d\'une seule couleur.' },
-  silo: { nom: 'Silo', p: 51000, desc: 'Trois silos : rouge, jaune, bleu. À plein débit.' },
+  silo: { nom: 'Silo', p: 51000, desc: 'Trois silos : rouge, jaune, bleu. Et un décolorant qui en fait du blanc.' },
   sous: { nom: 'Sous-sol', p: 95000, desc: 'Des briques transparentes brillent dans le noir.' },
   coffre: { nom: 'Chambre forte', p: 0, desc: 'Une porte ronde, un clavier, quatre chiffres.' },
 };
@@ -61,7 +62,7 @@ const estNoel = () => { const d = new Date(); return (d.getMonth() === 11) || (d
 
 /* ---------- état d'une partie ---------- */
 function neuf() {
-  return { v: 1, cree: Date.now(), vu: Date.now(), t: 0, argent: 0, total: 0, poses: 0, ramasse: 0, sac: new Array(NBC).fill(0), stock: new Array(NBC).fill(0), pigment: new Array(NBC).fill(0), connues: [1, 2, 3, 4], up: Object.fromEntries(Object.keys(AMELIO).map(k => [k, 0])), rob: Object.fromEntries(Object.keys(ROBOTS).map(k => [k, 0])), rup: { vitesse: 0, capacite: 0, cerveau: 0 },
+  return { v: 1, cree: Date.now(), vu: Date.now(), t: 0, argent: 0, total: 0, poses: 0, ramasse: 0, sac: new Array(NBC).fill(0), stock: new Array(NBC).fill(0), pigment: new Array(NBC).fill(0), decol: 0, connues: [1, 2, 3, 4], up: Object.fromEntries(Object.keys(AMELIO).map(k => [k, 0])), rob: Object.fromEntries(Object.keys(ROBOTS).map(k => [k, 0])), rup: { vitesse: 0, capacite: 0, cerveau: 0 },
     depart: 100000, sol: false, vendues: 0, zones: {}, salles: [1, 1], socles: 3, nef: 0, hall: false, renom: 0, sorti: 0, canetons: [], brouillon: null, deco: Array.from({ length: 10 }, () => ({ mur: 0, sol: 0, lum: 0 })), oeuvres: [], reserve: [], faits: {}, primes: {}, secrets: [], chantier: { plan: 'canard', fait: [] }, jobs: [], commandes: [], clients: {}, livrees: 0, lettres: [], trouves: 0, or: 0, tapis: [], tuto: 0, filtre: true, tas: null, tasSous: null, coffre: 260, envie: { c: 1, fin: 0, suite: 180 }, prochCommande: 260, prochCamion: 960, picot: false, caisses: null, fin: false, creations: {}, jalons: {}, photos: 0, opt: { q: -1, son: .8, mus: .5, sens: 1, inv: false, fov: 72 } };
 }
 let E = neuf();
@@ -87,7 +88,7 @@ const Eco = {
   gagne(n, brut) { if (Reseau.invite) { if (Reseau.fige) return; Reseau.acte('piece', Math.round(n)); } E.argent += n; E.total += n; if (!brut) Interface.argent(n); },
   paie(n) { if (!(n >= 0)) return false; if (E.argent + .001 < n) { Son.refus(); Interface.toast('Il manque ' + euros(Math.ceil(n - E.argent)) + '.', 'non'); return false; } E.argent -= n; Son.caisse(); return true; },
   achete(k) { if (Reseau.invite) return Reseau.acte('achete', k); const a = AMELIO[k], n = a.niv[E.up[k] + 1]; if (!n) return false; if (a.fin && !E.fin || a.req && E.up[a.req[0]] < a.req[1]) return false; if (!Eco.paie(n.p)) return false; E.up[k]++; Interface.toast(`${a.nom} : ${n.n}${n.d ? '. ' + n.d : ''}`, 'oui'); Jeu.surAchat(k); Sauve.bientot(); return true; },
-  robot(k) { if (Reseau.invite) return Reseau.acte('robot', k); if (E.rob[k] >= ROBOTS[k].max || !Eco.paie(coutRobot(k))) return false; E.rob[k]++; Robots.ajuste(true); Interface.toast(`${ROBOTS[k].nom} rejoint l'équipe !`, 'oui'); Son.robot(1.3); Sauve.bientot(); return true; },
+  robot(k) { if (Reseau.invite) return Reseau.acte('robot', k); if (E.rob[k] >= ROBOTS[k].max || ROBOTS[k].zone && !E.zones[ROBOTS[k].zone] || !Eco.paie(coutRobot(k))) return false; E.rob[k]++; Robots.ajuste(true); Interface.toast(`${ROBOTS[k].nom} rejoint l'équipe !`, 'oui'); Son.robot(1.3); Sauve.bientot(); return true; },
   robotUp(k) { if (Reseau.invite) return Reseau.acte('robotUp', k); const n = ROBOT_UP[k].niv[E.rup[k] + 1]; if (!n || !Eco.paie(n.p)) return false; E.rup[k]++; Interface.toast(`${ROBOT_UP[k].nom} installé sur tous les robots.`, 'oui'); Son.robot(1.6); Sauve.bientot(); return true; },
 };
 
@@ -142,5 +143,5 @@ const Sauve = {
       Sauve.base = 'data/users/' + qui; Sauve.db = db; Sauve.lu = true; return Sauve.nuages[Sauve.id] || null;
     } catch (e) { return null; }
   },
-  charge(o) { const n = neuf(); E = Object.assign(n, o); E.depart = o.depart || 0; E.up = Object.assign(neuf().up, o.up); E.rob = Object.assign(neuf().rob, o.rob); E.rup = Object.assign(neuf().rup, o.rup); E.opt = Object.assign(neuf().opt, o.opt); for (const k of ['sac', 'stock', 'pigment']) while (E[k].length < NBC) E[k].push(0); E.sorti = o.sorti || o.ramasse || 0; for (const k of ['argent', 'total']) if (!(E[k] >= 0)) E[k] = 0; if (!o.primes) { E.primes = {}; for (const q of E.oeuvres) if (q.dev) E.primes[q.id] = (E.primes[q.id] || 0) + 1; } for (const q of E.oeuvres) for (const k in q) if (k[0] === '_' || k === 'saut') delete q[k]; E.oeuvres = E.oeuvres.filter(q => PLAN[q.id] || E.creations[q.id]); if (!PLAN[E.chantier.plan] && !E.creations[E.chantier.plan]) E.chantier = { plan: null, fait: [] }; },
+  charge(o) { const n = neuf(); E = Object.assign(n, o); E.depart = o.depart || 0; E.up = Object.assign(neuf().up, o.up); E.rob = Object.assign(neuf().rob, o.rob); E.rup = Object.assign(neuf().rup, o.rup); E.opt = Object.assign(neuf().opt, o.opt); for (const k of ['sac', 'stock', 'pigment']) while (E[k].length < NBC) E[k].push(0); E.sorti = o.sorti || o.ramasse || 0; for (const k of ['argent', 'total', 'decol']) if (!(E[k] >= 0)) E[k] = 0; if (!o.primes) { E.primes = {}; for (const q of E.oeuvres) if (q.dev) E.primes[q.id] = (E.primes[q.id] || 0) + 1; } for (const q of E.oeuvres) for (const k in q) if (k[0] === '_' || k === 'saut') delete q[k]; E.oeuvres = E.oeuvres.filter(q => PLAN[q.id] || E.creations[q.id]); if (!PLAN[E.chantier.plan] && !E.creations[E.chantier.plan]) E.chantier = { plan: null, fait: [] }; },
 };
