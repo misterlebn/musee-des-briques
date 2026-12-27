@@ -12,7 +12,7 @@ const PIECES = [
 const Convoyeurs = {
   G: new Map(), mode: 0, dir: 0, but: null, tour: 0, pTapis: 6, der: null, coul: 1,
   MODE: { 1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5 }, // touche du clavier -> pièce ; 3 : enlever, 8 : zone de la grue
-  cle: (x, z) => x + ',' + z, neuve: (x, z, d, t, k, g) => ({ x, z, d, t, k: k || 0, g: g ? 1 : 0, L: [], M: [], f: [], a: 0, b: 0, i: 0, nb: 0, deb: 0, tc: 0, v: 0, o: 0 }),
+  cle: (x, z) => x + ',' + z, neuve: (x, z, d, t, k, g) => ({ x, z, d, t, k: k || 0, g: g ? 1 : 0, L: [], M: [], f: [], a: 0, b: 0, i: 0, nb: 0, deb: 0, tc: 0, v: 0, o: 0, dl: 0, dm: 1 }),
   /* sorties possibles d'une case, puis forme de chaque tapis : droit, ouvert sur un côté, ou en virage */
   sorties(c) { return c.t === 2 ? [c.d, this.cote(c)] : c.t === 4 ? [c.d, (c.d + 1) & 3, (c.d + 3) & 3] : [c.d]; },
   formes() {
