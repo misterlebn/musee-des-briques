@@ -290,17 +290,19 @@ void main(){vec4 a=uInv*vec4(vU*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam.xyz
  o=vec4(c*uOpt.y,1.);}`;
 
 /* ---------- particules lumineuses : poussieres, etincelles, flocons ---------- */
+/* de petits rectangles face à la caméra, pas des « points » : certains pilotes Intel plantent avec ces derniers */
 const VS_POINT = `
-layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;uniform vec2 uEcran;uniform sampler2DShadow uSh1;uniform float uClair;out vec4 vC;
-void main(){gl_Position=uVP*vec4(aP.xyz,1.);float w=max(gl_Position.w,.05);vC=aC;
- if(aP.w<0.){float s=0.;if(uSunC.w>.5){vec3 c=(uS1*vec4(aP.xyz,1.)).xyz*.5+.5;vec2 e=abs(c.xy-.5);if(max(e.x,e.y)<.495)s=textureLod(uSh1,vec3(c.xy,c.z-.001),0.);}vC.rgb*=uSunC.rgb;vC.a*=s*smoothstep(.6,1.6,w)*(1.-smoothstep(6.,10.,w))*1.5;}
- else if(aC.a<0.){vC.rgb*=uClair;vC.a*=smoothstep(.3,1.4,w);}
- gl_PointSize=clamp(abs(aP.w)*uEcran.x/w,1.5,300.);}`;
+layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;uniform vec3 uEcran;uniform float uClair;out vec2 vQ;flat out vec4 vC;flat out vec3 vS;
+void main(){vec4 p=uVP*vec4(aP.xyz,1.);float w=max(p.w,.05);vec4 c=aC;vS=vec3(-1.);
+ if(aP.w<0.){vS=(uS1*vec4(aP.xyz,1.)).xyz*.5+.5;c.rgb*=uSunC.rgb;c.a*=smoothstep(.6,1.6,w)*(1.-smoothstep(6.,10.,w))*1.5;}
+ else if(aC.a<0.){c.rgb*=uClair;c.a*=smoothstep(.3,1.4,w);}
+ vC=c;vec2 q=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);vQ=vec2(q.x,-q.y)*.5;
+ float s=clamp(abs(aP.w)*uEcran.x/w,1.5,300.);p.xy+=q*s/uEcran.yz*p.w;gl_Position=p.w<.05?vec4(2.,2.,2.,1.):p;}`;
 const FS_POINT = `
-in vec4 vC;out vec4 o;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(r>1.)discard;
+in vec2 vQ;flat in vec4 vC;flat in vec3 vS;uniform sampler2DShadow uSh1;out vec4 o;void main(){vec2 q=vQ;float r=length(q)*2.;if(r>1.)discard;
  if(vC.a<0.){float a=-vC.a*(1.-r*r)*(1.-r*r);vec3 c=vC.rgb*(1.02-.35*q.y);o=vec4(c*a*uOpt.y,a);return;}
  if(vC.a>3.){float a=(vC.a-4.)*(smoothstep(.62,.95,r)*(1.-smoothstep(.95,1.,r))+.09+1.4*(1.-smoothstep(.0,.22,length(q-vec2(-.17,-.17))*2.)));o=vec4(vC.rgb*a*uOpt.y,a*.12);return;}
- float a=1.-r;a=a*a*vC.a;o=vec4(vC.rgb*a*uOpt.y,0.);}`;
+ float a=1.-r;a=a*a*vC.a;if(vS.x>-.5){vec2 e=abs(vS.xy-.5);a*=uSunC.w>.5&&max(e.x,e.y)<.495?textureLod(uSh1,vec3(vS.xy,vS.z-.001),0.):0.;}o=vec4(vC.rgb*a*uOpt.y,0.);}`;
 
 /* ---------- post-traitement ---------- */
 const FS_VAPEUR = `

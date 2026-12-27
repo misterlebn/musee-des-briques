@@ -213,11 +213,12 @@ const Moteur = (() => {
 
   /* ---------- points lumineux ---------- */
   const pts = { d: new Float32Array(8 * 2400), n: 0, b: null, vao: null };
-  function point(x, y, z, t, r, g, b, a) { if (pts.n >= 2400) return; const o = pts.n++ * 8, d = pts.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = r; d[o + 5] = g; d[o + 6] = b; d[o + 7] = a; }
+  function point(x, y, z, t, r, g, b, a) { if (pts.n >= 2400 || sansPoints) return; const o = pts.n++ * 8, d = pts.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = r; d[o + 5] = g; d[o + 6] = b; d[o + 7] = a; }
+  let sansPoints = false;
   function tracePoints() {
-    if (!pts.n) return; if (!pts.vao) { pts.vao = gl.createVertexArray(); gl.bindVertexArray(pts.vao); pts.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pts.b); gl.bufferData(gl.ARRAY_BUFFER, pts.d.byteLength, gl.DYNAMIC_DRAW); attr(0, 4, gl.FLOAT, false, 32, 0); attr(1, 4, gl.FLOAT, false, 32, 16); }
+    if (!pts.n) return; if (!pts.vao) { pts.vao = gl.createVertexArray(); gl.bindVertexArray(pts.vao); pts.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pts.b); gl.bufferData(gl.ARRAY_BUFFER, pts.d.byteLength, gl.DYNAMIC_DRAW); attr(0, 4, gl.FLOAT, false, 32, 0, 1); attr(1, 4, gl.FLOAT, false, 32, 16, 1); }
     gl.bindVertexArray(pts.vao); gl.bindBuffer(gl.ARRAY_BUFFER, pts.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pts.d, 0, pts.n * 8);
-    const o = use('point'); gl.uniform2f(o.u.uEcran, H * .7, 0); lieTextures(); gl.uniform1f(o.u.uClair, cam.p[1] < -2 ? .16 : 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.POINTS, 0, pts.n); gl.depthMask(true); gl.disable(gl.BLEND); stats.appels++; pts.n = 0;
+    const o = use('point'); gl.uniform3f(o.u.uEcran, H * .7, L, H); gl.disable(gl.CULL_FACE); lieTextures(); gl.uniform1f(o.u.uClair, cam.p[1] < -2 ? .16 : 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, pts.n); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); stats.appels++; pts.n = 0;
   }
 
   /* ---------- textures ---------- */
@@ -382,7 +383,7 @@ const Moteur = (() => {
     init, image, matieres, envoiSignes, majSigne, oeuvre, majOeuvre, libereOeuvre, traceOeuvre, ombreOeuvre, verre, chantier, etatBrique, envoiChantier, traceChantier, ombreChantier, libereChantier, maillage, decor, decorOmbre, signes, multi, traceMulti, ombreMulti, point, lampes, vignette, photo, niveaux, compile, taille, camera,
     Vrac, FORMES, cam, eq, stats, NIVEAUX, programmes: P,
     get gl() { return gl; }, get niveau() { return q; }, get reglage() { return reg; }, get largeur() { return L; }, get hauteur() { return H; }, get pret() { return ok; },
-    set echelle(v) { echelle = v; }, get echelle() { return echelle; }, set ombre(v) { ombreAct = v; },
+    set echelle(v) { echelle = v; }, get echelle() { return echelle; }, set ombre(v) { ombreAct = v; }, set sansPoints(v) { sansPoints = v; },
     lis(x, y) { const f = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.s.f); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.FLOAT, f); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return [...f]; }, // mise au point
     tousPrets() { for (const k in P) verifie(P[k]); cour = null; },
   };
