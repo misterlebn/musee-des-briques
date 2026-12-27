@@ -326,7 +326,7 @@ const Moteur = (() => {
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2.5);
       const f = [cam.dir[0], 0, cam.dir[2]];
       sp0 = matOmbre(V.mad(cam.p, V.norm(f), 6.5), 9, 45, reg.omb); passeOmbre(fb.o0, sp0, 0, scn);
-      if (!sp1 || nTrame % 2 === 0 || scn.force) { sp1 = matOmbre(V.mad(cam.p, V.norm(f), 20), 44, 70, reg.omb); passeOmbre(fb.o1, sp1, 1, scn); }
+      if (!sp1 || nTrame % (q < 2 ? 3 : 2) === 0 || scn.force) { sp1 = matOmbre(V.mad(cam.p, V.norm(f), 20), 44, 70, reg.omb); passeOmbre(fb.o1, sp1, 1, scn); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     ecritTrame(temps);

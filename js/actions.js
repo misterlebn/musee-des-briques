@@ -11,6 +11,7 @@ const Actions = {
     Histoire.CANETONS.forEach((p, i) => { if (!(E.canetons && E.canetons.includes(i)) && Math.hypot(p[0] - j[0], p[2] - j[2]) < 12) a({ p: [p[0], p[1] + .1, p[2]], r: .3, d: 11, prio: 1.4, texte: () => T('Attraper le caneton de bronze'), fait: () => Histoire.caneton(i) }); });
     if (zone === 'entrepot') {
       if (Noel.cadeau()) a({ p: [Noel.c[0], .8, Noel.c[2]], r: 1, d: 4, prio: 1, texte: () => T('Ouvrir le cadeau'), fait: () => Noel.ouvre() });
+      a({ p: [10.3, 1.45, 66.4], r: .8, d: 3.6, prio: .6, texte: () => T(Camion.t >= 0 ? 'Camion au quai' : 'Appeler un camion de briques'), fait: () => Interface.tablette('commandes') });
       a({ p: [8, .95, 14.2], r: 1.7, d: 3.4, texte: () => T(nbSac() ? `Vider le sac (${nbSac()} briques)` : 'Trémie : sac vide'), fait: () => Tremie.depose() });
       for (const k in Monde3.murs) { const m = Monde3.murs[k]; if (m.tombe) continue; a({ p: m.c, r: 2.6, d: 3.6, marteau: m.paye, texte: () => m.paye ? T(`Frapper (${4 - m.coups})`, 'Clic') : T(`${ZONES[k].nom} : permis de démolir, ${euros(ZONES[k].p)}`), fait: () => Monde3.frappe(k) }); }
       if (!E.picot) { const p = Histoire.PICOT, h = Monde3.tas.haut(p[0], p[2]); if (h < .75) a({ p: [p[0], .7, p[2]], r: .8, d: 3.2, prio: 1, texte: () => T('Réveiller ce vieux robot'), fait: () => Histoire.repare() }); else if (Math.hypot(p[0] - j[0], p[2] - j[2]) < 6) a({ p: [p[0], h + .7, p[2]], r: .5, d: 5, faible: true, texte: () => T('Une antenne ? Il y a quelque chose là-dessous...', ''), clic: false, fait() { } }); }

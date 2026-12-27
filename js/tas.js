@@ -82,7 +82,9 @@ class Tas {
   /* ---------- affichage ---------- */
   prepare(cam, vrac, dTenon, vise) { // remplit la liste des briques visibles
     const f = cam.fru, [ex, ey, ez] = cam.p, d2 = dTenon * dTenon, { px, pz, dy, q, c, t, a, nx, nz } = this, inv = 1 / this.pas, T = this.tuile;
-    for (let j = 0; j < this.tz; j++) for (let i = 0; i < this.tx; i++) {
+    /* du plus proche au plus lointain : la carte graphique saute ce qui est caché */
+    const O = this.ordre || (this.ordre = Array.from({ length: this.tx * this.tz }, (_, k) => [k % this.tx, Math.floor(k / this.tx), 0])), ct = Math.floor(ex / T) + ',' + Math.floor(ez / T); if (ct !== this.ct) { this.ct = ct; for (const o of O) o[2] = Math.hypot(this.x0 + (o[0] + .5) * T - ex, this.z0 + (o[1] + .5) * T - ez); O.sort((a, b) => a[2] - b[2]); }
+    for (const [i, j] of O) {
       const X = this.x0 + i * T, Z = this.z0 + j * T; if (!Frustum.box(f, X - .3, this.sol - .2, Z - .3, X + T + .3, this.sol + 11, Z + T + .3)) continue; const cx = X + T / 2 - ex, cz = Z + T / 2 - ez, loin = cx * cx + cz * cz > 676; const L = this.tl[j * this.tx + i];
       for (let n = 0; n < L.length; n++) {
         const k = L[n]; if (loin && (k % 3 === 0)) continue; const x = px[k], z = pz[k]; let u = (x - this.x0) * inv - .5, v = (z - this.z0) * inv - .5; if (u < 0) u = 0; if (v < 0) v = 0; if (u > nx - 1.001) u = nx - 1.001; if (v > nz - 1.001) v = nz - 1.001; const I = u | 0, J = v | 0, fu = u - I, fv = v - J, o = J * nx + I; const H = (a[o] * (1 - fu) + a[o + 1] * fu) * (1 - fv) + (a[o + nx] * (1 - fu) + a[o + nx + 1] * fu) * fv; if (H < .055) continue;
@@ -117,7 +119,7 @@ const Vol = (() => {
   function maj(dt, sol) {
     for (let i = A.length - 1; i >= 0; i--) {
       const b = A[i]; b.t += dt;
-      if (b.m === 0) { if (b.t < 0) continue; const k = Math.min(1, b.t / b.dur), c = typeof b.cible === 'function' ? b.cible() : b.cible, e = k * k * (3 - 2 * k), w = b.vite ? Math.pow(k, 1.7) : e; const a = b.p0; b.p = [a[0] + (c[0] - a[0]) * w, a[1] + (c[1] - a[1]) * w + Math.sin(Math.PI * k) * b.arc, a[2] + (c[2] - a[2]) * w]; if (k >= 1) { A.splice(i, 1); b.fin && b.fin(b); } }
+      if (b.m === 0) { if (b.t < 0) continue; const k = Math.min(1, b.t / b.dur), c = typeof b.cible === 'function' ? b.cible() : b.cible, e = k * k * (3 - 2 * k), w = b.vite ? Math.pow(k, 1.7) : e; const a = b.p0; b.p = [a[0] + (c[0] - a[0]) * w, a[1] + (c[1] - a[1]) * w + Math.sin(Math.PI * k) * b.arc, a[2] + (c[2] - a[2]) * w]; if (b.spi) { const r = b.spi * Math.sin(Math.PI * k), g = b.tour * 1.3 + k * 11; b.p[0] += Math.cos(g) * r; b.p[1] += Math.sin(g) * r * .7; b.p[2] += Math.sin(g + 1) * r; } if (k >= 1) { A.splice(i, 1); b.fin && b.fin(b); } }
       else { b.v[1] -= 12 * dt * (b.leger ? .22 : 1); if (b.leger) { b.v[0] *= 1 - 1.4 * dt; b.v[2] *= 1 - 1.4 * dt; b.v[1] = Math.max(b.v[1], -1.7); } for (let q = 0; q < 3; q++) b.p[q] += b.v[q] * dt; const y = (sol ? sol(b.p[0], b.p[2], b.p[1]) : 0) + .05 * b.e0; if (b.p[1] < y) { b.p[1] = y; if (Math.abs(b.v[1]) > 1.2) { if (b.v[1] < -4.5 && Math.random() < .25) Fx.poussiere(b.p, 1, .45); b.v[1] *= -.34; b.v[0] *= .62; b.v[2] *= .62; b.w = b.w.map(x => x * .5); if (b.bruit && Math.random() < .3) Son.clic(.12, .7 + Math.random() * .6); } else { b.v = [0, 0, 0]; b.w = [0, 0, 0]; } } const s = Math.hypot(...b.w); if (s > .01) b.q = Q4.norm(Q4.mul(Q4.axis([b.w[0] / s, b.w[1] / s, b.w[2] / s], s * dt), b.q)); if (b.t > b.vie) A.splice(i, 1); }
     }
   }
