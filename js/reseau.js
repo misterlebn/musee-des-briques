@@ -130,7 +130,7 @@ const Reseau = (() => {
   }
   /* l'onglet de l'hôte peut être caché : le navigateur coupe alors l'image, pas la partie */
   let fondOk = false; function fond() {
-    if (fondOk) return; fondOk = true; const tic = () => { if (!R.hote || !Jeu.commence) return; const t = performance.now(), v = (t - Jeu.der) / 1000; if (!(v > (document.hidden ? .09 : .5))) return; /* fenêtre masquée ou réduite : l'image s'arrête, pas la partie */ Jeu.der = t; let q = Math.min(v, 6); if (v > 6) Jeu.absence(v - 6, true); while (q > 0) { const d = Math.min(.05, q); q -= d; E.t += d; Jeu.temps += d; Jeu.simule(d); } R.maj(v); };
+    if (fondOk) return; fondOk = true; const tic = () => { if (!R.hote || !Jeu.commence) return; const t = performance.now(); if (!(Jeu.der >= 0)) Jeu.der = t; const v = (t - Jeu.der) / 1000; if (!(v > (document.hidden ? .09 : .25))) return; /* fenêtre masquée ou réduite : l'image s'arrête, pas la partie */ Jeu.der = t; let q = Math.min(v, 6); if (v > 6) Jeu.absence(v - 6, true); while (q > 0) { const d = Math.min(.05, q); q -= d; E.t += d; Jeu.temps += d; Jeu.simule(d); } R.maj(v); };
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = tic; w.onerror = () => { }; } catch (e) { } setInterval(tic, 500);
   }
 
