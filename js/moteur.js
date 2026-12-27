@@ -16,8 +16,8 @@ const Moteur = (() => {
   const NIVEAUX = [
     { nom: 'Rapide', dpr: .8, msaa: 2, omb: 1024, prises: 4, ao: 0, vol: 0, halo: 1, lampes: 5, tenons: 5 },
     { nom: 'Moyen', dpr: 1, msaa: 4, omb: 1536, prises: 6, ao: 1, vol: 0, halo: 1, lampes: 8, tenons: 8 },
-    { nom: 'Beau', dpr: 1.25, msaa: 4, omb: 2048, prises: 9, ao: 1, vol: 1, halo: 1, lampes: 12, tenons: 12 },
-    { nom: 'Ultra', dpr: 2, msaa: 4, omb: 3072, prises: 14, ao: 1, vol: 1, halo: 1, lampes: 16, tenons: 18 },
+    { nom: 'Beau', dpr: 1.25, msaa: 4, omb: 2048, prises: 12, ao: 1, vol: 1, halo: 1, lampes: 12, tenons: 12 },
+    { nom: 'Ultra', dpr: 2, msaa: 4, omb: 3072, prises: 18, ao: 1, vol: 1, halo: 1, lampes: 16, tenons: 18 },
   ];
   let q = 2, reg = NIVEAUX[2], echelle = 1;
 
@@ -212,12 +212,12 @@ const Moteur = (() => {
   function ombreMulti(m, SP) { if (!m.nb) return; const o = use('multiO'); gl.uniformMatrix4fv(o.u.uSP, false, SP); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, m.type, 0, m.nb); stats.appels++; }
 
   /* ---------- points lumineux ---------- */
-  const pts = { d: new Float32Array(8 * 1200), n: 0, b: null, vao: null };
-  function point(x, y, z, t, r, g, b, a) { if (pts.n >= 1200) return; const o = pts.n++ * 8, d = pts.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = r; d[o + 5] = g; d[o + 6] = b; d[o + 7] = a; }
+  const pts = { d: new Float32Array(8 * 2400), n: 0, b: null, vao: null };
+  function point(x, y, z, t, r, g, b, a) { if (pts.n >= 2400) return; const o = pts.n++ * 8, d = pts.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = t; d[o + 4] = r; d[o + 5] = g; d[o + 6] = b; d[o + 7] = a; }
   function tracePoints() {
     if (!pts.n) return; if (!pts.vao) { pts.vao = gl.createVertexArray(); gl.bindVertexArray(pts.vao); pts.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pts.b); gl.bufferData(gl.ARRAY_BUFFER, pts.d.byteLength, gl.DYNAMIC_DRAW); attr(0, 4, gl.FLOAT, false, 32, 0); attr(1, 4, gl.FLOAT, false, 32, 16); }
     gl.bindVertexArray(pts.vao); gl.bindBuffer(gl.ARRAY_BUFFER, pts.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pts.d, 0, pts.n * 8);
-    const o = use('point'); gl.uniform2f(o.u.uEcran, H * .7, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.drawArrays(gl.POINTS, 0, pts.n); gl.depthMask(true); gl.disable(gl.BLEND); stats.appels++; pts.n = 0;
+    const o = use('point'); gl.uniform2f(o.u.uEcran, H * .7, 0); lieTextures(); gl.uniform1f(o.u.uClair, cam.p[1] < -2 ? .16 : 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.POINTS, 0, pts.n); gl.depthMask(true); gl.disable(gl.BLEND); stats.appels++; pts.n = 0;
   }
 
   /* ---------- textures ---------- */
@@ -295,7 +295,7 @@ const Moteur = (() => {
   const lum = []; // lampes candidates : {p, r, c, d, a (cos ext), b (cos int)}
   function lampes(l) { lum.length = 0; for (const x of l) lum.push(x); }
   let sp0 = null, sp1 = null, ombreAct = true;
-  const eq = { expo: 1, voile: .55, halo: .05, vol: .0055, fondu: 1, flash: [1, 1, 1, 0], soleil: 5.4, couleur: [1, .86, .66] };
+  const eq = { expo: 1, voile: .62, halo: .07, vol: .0125, fondu: 1, flash: [1, 1, 1, 0], soleil: 6.1, couleur: [1, .86, .66] };
   function matOmbre(centre, demi, prof, n) { // projection orthographique calée sur la grille des texels
     const up = [0, 1, 0], v = M4.look([0, 0, 0], V.mul(SOLEIL, -1), up), c = M4.point(v, centre), t = 2 * demi / n;
     c[0] = Math.round(c[0] / t) * t; c[1] = Math.round(c[1] / t) * t;

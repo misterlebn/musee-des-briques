@@ -26,7 +26,7 @@ const Liaison = (() => {
   }
   const envoie = (ch, m, important) => { if (!ch || ch.readyState !== 'open' || !important && ch.bufferedAmount > 60000) return false; if (ch.bufferedAmount > 4e6) return false; try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; } };
   /* surveille une liaison ; mort() n'est appelé qu'une fois */
-  function ligne(c, mort) { let fini = false, t = 0; const L = { c, get ch() { return c.open ? c.dataChannel : null; }, coupe() { if (fini) return; fini = true; clearTimeout(t); try { c.close(); } catch (e) { } mort(); } }; c.on('close', L.coupe); c.on('error', L.coupe); c.on('open', () => { const pc = c.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { const s = pc.connectionState; clearTimeout(t); if (s === 'failed' || s === 'closed') L.coupe(); else if (s === 'disconnected') t = setTimeout(L.coupe, 4000); }); }); return L; }
+  function ligne(c, mort) { let fini = false, t = 0; const L = { c, get ch() { return c.open ? c.dataChannel : null; }, coupe() { if (fini) return; fini = true; clearTimeout(t); try { c.close(); } catch (e) { } mort(); } }; c.on('close', L.coupe); c.on('error', L.coupe); c.on('open', () => { const pc = c.peerConnection; if (pc) pc.addEventListener('connectionstatechange', () => { const s = pc.connectionState; clearTimeout(t); if (s === 'failed' || s === 'closed') L.coupe(); else if (s === 'disconnected') t = setTimeout(L.coupe, 20000); /* une coupure de quelques secondes se répare toute seule */ }); }); return L; }
   const lit = t => { if (typeof t !== 'string' || t.length > 9000) return null; try { const m = JSON.parse(t); return m && typeof m === 'object' ? m : null; } catch (x) { return null; } };
 
   async function heberge(code, jeton) {

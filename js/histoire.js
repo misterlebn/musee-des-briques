@@ -14,7 +14,7 @@ const LETTRES = [
 const Histoire = {
   PICOT: [-7.6, 0, 33.2], objets: [], dansCanard: null, asc: 0, fin: 0, creuse: 0,
   /* petits canards de bronze cachés dans tous les lieux : +2 % de revenus chacun */
-  CANETONS: [[-5.35, 5.62, 12.66], [21.9, 7.1, 16.2], [-17.6, 2.14, 17.0], [12.2, 4.38, 6.4], [-12.6, 3.58, 5.0], [20.4, 1.13, -15.7], [-7.75, 6.74, -52.6], [9.6, 9.34, 58.4], [-38, 2.0, 22.5], [46.9, 10.42, 39.6], [18.9, -4.98, 85], [12.6, .02, -128.6]],
+  CANETONS: [[-5.35, 5.62, 12.66], [21.9, 7.1, 16.2], [-17.6, 2.14, 17.0], [12.2, 4.38, 6.4], [-12.6, 3.58, 5.0], [20.4, 1.13, -15.7], [-7.75, 6.74, -52.6], [2.4, 7.24, 65.5], [-38, 2.0, 22.5], [29.1, 3.5, 52.18], [18.9, -4.98, 85], [12.6, .02, -128.6]],
   /* le vieux robot dort au pied de la montagne, quelle que soit sa taille */
   placePicot(t) { const P = this.PICOT; if (!E.depart) return; for (const x of [-7.6, -5, -2]) for (let z = 22.5; z < 44; z += .1) if (t.haut(x, z, t.h) > 1.05) { P[0] = x; P[2] = z; return; } },
   solVide() { E.sol = true; const T = Monde3.tas; T.h.fill(0); T.total = 0; T.vis = [0, 0, T.nx - 1, T.nz - 1]; Son.fanfare(true); Son.canard([0, 1, 40], .6); Interface.grand('Il n\'en reste plus une', 'Et par terre, la commande, peinte par Augustin.'); Interface.toast('La montagne est vide : le musée rapporte 50 % de plus.', 'oui', 9); Interface.sale(); Sauve.bientot(); },

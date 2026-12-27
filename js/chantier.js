@@ -42,7 +42,7 @@ class Site {
     const t = this.centre(i); Vol.vers({ p: dep, c, f: 2, cible: t, dur: .2, arc: .15, e0: .7, fin: () => { Son.toc(); Vol.libre([t[0], t[1] + .1, t[2]], [(Math.random() - .5) * 2, 3, (Math.random() - .5) * 2], c, 2, 1.1); } }); this.rythme = 0;
   }
   arrive(i, src) {
-    if (!this.gl || this.pose[i]) return; this.pose[i] = 1; this.vol--; this.reste--; E.poses++; Moteur.etatBrique(this.gl, i, 0, Jeu.temps); const S = this.S(), loin = src === 'robot' || src === 'ami', k = loin ? 1 : Math.pow(2, Math.min(24, Math.floor(this.rythme / 3.5)) * .7 / 12), c = this.centre(i); Son.clac(k * (.96 + Math.random() * .08), loin ? .5 : .95, loin ? c : null); if (src === 'clic' || Math.random() < .3) Jeu.eclat(c, 3);
+    if (!this.gl || this.pose[i]) return; this.pose[i] = 1; this.vol--; this.reste--; E.poses++; if (src !== 'robot' || Math.random() < .2) Fx.eclat(this.centre(i), this.d.briques[i * 6 + 5]); Moteur.etatBrique(this.gl, i, 0, Jeu.temps); const S = this.S(), loin = src === 'robot' || src === 'ami', k = loin ? 1 : Math.pow(2, Math.min(24, Math.floor(this.rythme / 3.5)) * .7 / 12), c = this.centre(i); Son.clac(k * (.96 + Math.random() * .08), loin ? .5 : .95, loin ? c : null); if (src === 'clic' || Math.random() < .3) Jeu.eclat(c, 3);
     if (Reseau.invite) return; S.fait.push(i - this.gl.deb[this.couche]); if (this.reste === 0) return this.termine(); let q = 0; for (let j = this.gl.deb[this.couche]; j < this.gl.deb[this.couche + 1]; j++) if (!this.pose[j]) { q = 1; break; }
     if (!q) { this.couche++; S.c = this.couche; S.fait = []; this.cible(); if (val('pose') < 20 || this.couche % 4 === 0) Son.couche(this.couche); this.compte(); Interface.sale(); }
   }

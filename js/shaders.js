@@ -92,10 +92,9 @@ float ombre(vec3 P,vec3 N){
   if(uSunC.w<.5)return 1.;
   int n=int(uShK.z);float a=ign(gl_FragCoord.xy)*6.2832;
   vec3 q=(uS0*vec4(P+N*.012,1.)).xyz*.5+.5;vec2 e=abs(q.xy-.5);
-  if(max(e.x,e.y)<.485&&q.z<1.)return prise(uSh0,vec3(q.xy,q.z-.0004),uShK.x*2.2,a,n);
+  float bord=max(e.x,e.y),k=q.z<1.?smoothstep(.40,.485,bord):1.,pr=1.;if(k<1.){pr=prise(uSh0,vec3(q.xy,q.z-.0004),uShK.x*2.4,a,n);if(k<=0.)return pr;}
   q=(uS1*vec4(P+N*.06,1.)).xyz*.5+.5;e=abs(q.xy-.5);
-  if(max(e.x,e.y)>.495||q.z>1.)return 1.;
-  return prise(uSh1,vec3(q.xy,q.z-.0006),uShK.y*1.5,a,n);
+  float lo=max(e.x,e.y)>.495||q.z>1.?1.:prise(uSh1,vec3(q.xy,q.z-.0006),uShK.y*1.5,a,n);return mix(pr,lo,k);
 }
 float dggx(float nh,float a){float q=a*a;float d=nh*nh*(q-1.)+1.;return q/(PI*d*d);}
 vec3 lampe(vec3 L,vec3 Lc,vec3 N,vec3 V,vec3 dif,vec3 f0,float a){
@@ -114,12 +113,19 @@ vec3 eclaire(vec3 P,vec3 N,vec3 Ng,vec3 V,vec3 alb,float ro,float metal,float ao
   if(s>0.&&P.y>-.6)c+=lampe(uSun.xyz,uSunC.rgb*uSun.w*ombre(P,Ng),N,V,dif,f0,a);
   for(int i=0;i<uLn.x;i++){
     vec3 d=uLp[i].xyz-P;float r2=dot(d,d),R=uLp[i].w;if(r2>R*R)continue;
-    float r=sqrt(r2);vec3 L=d/r;float q=r/R;q*=q;q=1.-q*q;float at=q*q/(r2+.4);
+    float r=sqrt(r2);vec3 L=d/r;float q=r/R;q*=q;q=1.-q*q;float at=q*q/(r2+(uLc[i].w>-.5?2.6:.4));
     if(uLc[i].w>-.5){float k=dot(-L,uLd[i].xyz);at*=smoothstep(uLc[i].w,uLd[i].w,k);}
     if(at>0.001)c+=lampe(L,uLc[i].rgb*at,N,V,dif,f0,a);
   }
   vec3 amb=mix(l.sol,l.ciel,N.y*.5+.5)*l.amb;
-  c+=dif*amb*ao;
+  if(uOpt.z<.5&&l.k!=4&&P.y>-.1){
+    vec3 dm=max(min(P-l.a,l.b-P),0.),an=1.-abs(Ng);float coin=1.;
+    coin*=1.-.42*an.x*exp(-dm.x*1.15);coin*=1.-.42*an.z*exp(-dm.z*1.15);coin*=1.-.36*an.y*exp(-max(P.y-l.a.y,0.)*1.5);
+    amb*=coin*(l.k==2||l.k==3?.74:.80);ao*=mix(1.,coin,.5);
+    amb+=uSunC.rgb*uSun.w*vec3(.030,.025,.020)*(.55-.45*N.y)*exp(-max(P.y-l.a.y,0.)*.16)*coin; // lumiere renvoyee par le sol
+  }
+  vec3 a3=2.0404*dif-.3324,b3=-4.7951*dif+.6417,c3=2.7552*dif+.6903;vec3 aoc=max(vec3(ao),((ao*a3+b3)*ao+c3)*ao);
+  c+=dif*amb*aoc;
   vec3 Nr=normalize(mix(N,Ng,gPlat));float nv=max(dot(Nr,V),0.);vec3 R=reflect(-V,Nr);
   const vec4 c0=vec4(-1.,-.0275,-.572,.022),c1=vec4(1.,.0425,1.04,-.04);vec4 q=ro*c0+c1;float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 AB=vec2(-1.04,1.04)*a4+q.zw;
   c+=reflet(P,R,ro,l)*(f0*AB.x+AB.y)*mix(ao,1.,.25)*(1.+metal);
@@ -248,6 +254,7 @@ void main(){
   }
   vec3 N=normalize(rot(vQ,n)),Ng=normalize(rot(vQ,vN)),V=normalize(uCam.xyz-vP);
   if(uFx.x>1.5&&uFx.x<2.5){float k=vK.x<.5?1.:.4;o=vec4(mix(vec3(1.),vec3(.80,.915,.955),k),.03*k);return;} // verre : absorption, dans n'importe quel ordre
+  float gr=fract(sin(dot(vec3(vQ.xy,vS.x)+vQ.z,vec3(12.99,78.23,37.7)))*43758.5);ro=.15+.13*gr;alb*=.955+.075*fract(gr*7.3);
   if(pal.a>1.5){metal=.82;ro=.23;em=.10;}
   float op=1.;
   if(pal.a>.5&&pal.a<1.5){ro=.06;em=.06;alb=mix(alb,vec3(1.),.3);if(uFx.x<.5&&vP.y<-.4&&vP.z>66.){float q=.5+.5*sin(uCam.w*1.3+vP.x*.9+vP.z*.7);alb=mix(alb,vec3(.35,.8,1.),.55);em=.16+.3*q*q;}}
@@ -284,10 +291,16 @@ void main(){vec4 a=uInv*vec4(vU*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam.xyz
 
 /* ---------- particules lumineuses : poussieres, etincelles, flocons ---------- */
 const VS_POINT = `
-layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;uniform vec2 uEcran;out vec4 vC;
-void main(){gl_Position=uVP*vec4(aP.xyz,1.);gl_PointSize=clamp(aP.w*uEcran.x/max(gl_Position.w,.05),1.,64.);vC=aC;}`;
+layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;uniform vec2 uEcran;uniform sampler2DShadow uSh1;uniform float uClair;out vec4 vC;
+void main(){gl_Position=uVP*vec4(aP.xyz,1.);float w=max(gl_Position.w,.05);vC=aC;
+ if(aP.w<0.){float s=0.;if(uSunC.w>.5){vec3 c=(uS1*vec4(aP.xyz,1.)).xyz*.5+.5;vec2 e=abs(c.xy-.5);if(max(e.x,e.y)<.495)s=textureLod(uSh1,vec3(c.xy,c.z-.001),0.);}vC.rgb*=uSunC.rgb;vC.a*=s*smoothstep(.6,1.6,w)*(1.-smoothstep(6.,10.,w))*1.5;}
+ else if(aC.a<0.){vC.rgb*=uClair;vC.a*=smoothstep(.3,1.4,w);}
+ gl_PointSize=clamp(abs(aP.w)*uEcran.x/w,1.5,300.);}`;
 const FS_POINT = `
-in vec4 vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.2,1.,r))*vC.a;o=vec4(vC.rgb*a*uOpt.y,0.);}`;
+in vec4 vC;out vec4 o;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(r>1.)discard;
+ if(vC.a<0.){float a=-vC.a*(1.-r*r)*(1.-r*r);vec3 c=vC.rgb*(1.02-.35*q.y);o=vec4(c*a*uOpt.y,a);return;}
+ if(vC.a>3.){float a=(vC.a-4.)*(smoothstep(.62,.95,r)*(1.-smoothstep(.95,1.,r))+.09+1.4*(1.-smoothstep(.0,.22,length(q-vec2(-.17,-.17))*2.)));o=vec4(vC.rgb*a*uOpt.y,a*.12);return;}
+ float a=1.-r;a=a*a*vC.a;o=vec4(vC.rgb*a*uOpt.y,0.);}`;
 
 /* ---------- post-traitement ---------- */
 const FS_VAPEUR = `
@@ -312,7 +325,7 @@ void main(){
     vec4 q4=uInv*vec4(vec3(uc,z)*2.-1.,1.);vec3 P=q4.xyz/q4.w,E=uCam.xyz;float D=distance(P,E);
     float L=min(D,46.);vec3 dr=(P-E)/max(D,1e-3);const int S=18;float st=L/float(S);
     for(int i=0;i<S;i++){vec3 q=E+dr*st*(float(i)+a);vec3 c=(uS1*vec4(q,1.)).xyz*.5+.5;vec2 e=abs(c.xy-.5);if(max(e.x,e.y)>.495||c.z>1.)continue;
-      float den=q.z>12.3?1.:(q.z>-12.3?.42:.16);if(q.z<-93.)den=.5;if(q.y<-.1)den=0.;den*=1.-.5*clamp(q.y/12.,0.,1.);vol+=texture(uSh1,vec3(c.xy,c.z-.0008))*den*st;}
+      float den=q.z>12.3?1.:(q.z>-12.3?.42:.16);if(q.z<-93.)den=.5;if(q.y<-.1)den=0.;den*=1.-.5*clamp(q.y/12.,0.,1.);den*=.55+.45*sin(q.x*.55+sin(q.z*.42+uCam.w*.09)*1.7+uCam.w*.05)*sin(q.y*.8+q.z*.33-uCam.w*.07)+.2;vol+=texture(uSh1,vec3(c.xy,c.z-.0008))*den*st;}
     float ph=pow(max(dot(dr,uSun.xyz),0.),3.)*1.7+.42;vol*=uK.w*ph;
   }
   o=vec4(ao,vol,0.,1.);
@@ -337,7 +350,7 @@ float h(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))))
 void main(){
   vec3 c=texture(uA,vU).rgb/uOpt.y;vec2 v=texture(uB,vU).rg;
   c*=mix(1.,v.r,.85);c+=uSunC.rgb*v.g;c+=texture(uC,vU).rgb/uOpt.y*uK.y;
-  c*=uK.x;vec2 q=vU-.5;c*=1.-dot(q,q)*uK.z;c=neutre(c);
+  c*=uK.x;vec2 q=vU-.5;c*=1.-dot(q,q)*uK.z;float lu=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c*mix(vec3(.93,.98,1.09),vec3(1.035,1.,.955),smoothstep(.02,.55,lu)),.8);c=max(mix(vec3(lu),c,1.07),0.);c*=mix(.80,1.04,smoothstep(0.,.42,lu));c=neutre(c);
   c=mix(c,uFlash.rgb,uFlash.a);c*=uK.w;if(uOpt.x>.5)c=vec3(v.r);
   c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));
   o=vec4(c+(h(gl_FragCoord.xy)-.5)/255.,1.);
