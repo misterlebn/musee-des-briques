@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Le Musée des Briques</title>
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="artifact-thumbnail" href="vignette.jpg">
 <meta name="claude:search" content="Le Musée des Briques : jeu incrémental 3D en vue à la première personne, entre jeu de construction, de gestion et de musée. On creuse une montagne de 100 000 briques à tenons (jusqu'à un million au choix) dans un entrepôt, on peint les couleurs qui manquent, on construit 128 œuvres brique par brique, puis on les expose et on se promène parmi les visiteurs. Les billets paient sacs, aspirateurs, convoyeurs, robots et nouvelles salles. Briques réalistes aux couleurs vives, partie enregistrée toute seule, et une histoire cachée dans le tas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/style.css">
@@ -17,12 +19,13 @@
   <div id="caisse" class="br j"><b id="sous-argent">0 €</b><span id="sous-rev"></span></div>
   <div id="gains"></div>
   <div id="buts" aria-live="polite"></div>
-  <div id="mont"><p><b id="mont-n"></b><span>briques dans la montagne</span></p><div id="envie" class="br cache"></div></div>
+  <div id="mont"><p><b id="mont-n"></b><span>briques dans la montagne</span></p><div id="envie" class="br cache"></div><div id="equipe" class="cache"></div></div>
   <div id="toasts" role="status"></div>
   <div id="mire"></div>
   <div id="invite" class="cache"></div>
   <div id="repere" class="cache"><i></i><span></span></div>
   <div id="sac" class="br"><div><span id="sac-nom"></span><b id="sac-n"></b></div><div id="sacbar"></div></div>
+  <button id="filtre" class="cache"></button>
   <div id="coul"></div>
   <div id="conv" class="cache"></div>
   <div id="fiche" class="cache"></div>
@@ -45,6 +48,7 @@
   <p id="accroche">On déplie les plans, on compte les briques...</p>
   <div id="charge"><i></i></div>
   <div class="li" id="menu"></div>
+  <small id="version">Version du 27 décembre, 3</small>
 </div>
 
 <script src="js/maths.js"></script>
@@ -70,6 +74,7 @@
 <script src="js/actions.js"></script>
 <script src="js/joueur.js"></script>
 <script src="js/interface.js"></script>
+<script src="js/reseau.js"></script>
 <script src="js/jeu.js"></script>
 </body>
 </html>

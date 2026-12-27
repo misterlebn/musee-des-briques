@@ -41,7 +41,7 @@ class Tas {
   marque(R, i0, j0, i1, j1) { R[0] = Math.max(0, Math.min(R[0], i0)); R[1] = Math.max(0, Math.min(R[1], j0)); R[2] = Math.min(this.nx - 1, Math.max(R[2], i1)); R[3] = Math.min(this.nz - 1, Math.max(R[3], j1)); }
   /* enlève (n > 0) ou ajoute (n < 0) des briques autour d'un point ; renvoie le nombre réellement déplacé */
   creuse(x, z, n) {
-    const i = Math.floor((x - this.x0) / this.pas), j = Math.floor((z - this.z0) / this.pas); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return 0; let v = n * this.vol / this.surf, fait = 0; const P = [[0, 0, .4], [1, 0, .15], [-1, 0, .15], [0, 1, .15], [0, -1, .15]];
+    const i = Math.floor((x - this.x0) / this.pas), j = Math.floor((z - this.z0) / this.pas); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return 0; if (Reseau.invite) { if (Reseau.fige) return 0; Reseau.creuse(this, i, j, n); } let v = n * this.vol / this.surf, fait = 0; const P = [[0, 0, .4], [1, 0, .15], [-1, 0, .15], [0, 1, .15], [0, -1, .15]];
     for (const [a, b, p] of P) { const I = i + a, J = j + b; if (I < 0 || J < 0 || I >= this.nx || J >= this.nz) continue; const k = J * this.nx + I, d = clamp(v * p, -9, this.h[k]); this.h[k] -= d; fait += d; }
     this.total = Math.max(0, this.total - fait * this.surf / this.vol); if (!this.sale) this.sale = [i, j, i, j]; this.marque(this.sale, i - 2, j - 2, i + 2, j + 2); if (!this.vis) this.vis = [i, j, i, j]; this.marque(this.vis, i - 2, j - 2, i + 2, j + 2); return fait * this.surf / this.vol;
   }
@@ -63,7 +63,7 @@ class Tas {
     }
   }
   maj(dt) {
-    this.eboule(4);
+    if (Reseau.invite) this.sale = null; else this.eboule(4);
     if (this.vis) { // la surface affichée suit le volume en douceur
       const [i0, j0, i1, j1] = this.vis, k = 1 - Math.exp(-9 * dt), m = [1e9, 1e9, -1, -1], { h, a, nx } = this; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * nx + i, d = h[q] - a[q]; if (Math.abs(d) > .0015) { a[q] += d * k; if (i < m[0]) m[0] = i; if (j < m[1]) m[1] = j; if (i > m[2]) m[2] = i; if (j > m[3]) m[3] = j; } else a[q] = h[q]; }
       this.lignes = this.lignes ? [Math.min(this.lignes[0], j0 - 1), Math.max(this.lignes[1], j1 + 1)] : [j0 - 1, j1 + 1]; this.vis = m[2] < 0 ? null : m; this.gen++;
