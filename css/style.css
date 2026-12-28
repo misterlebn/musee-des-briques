@@ -171,3 +171,7 @@ body.tactile #onglets .ferme{position:sticky;right:-14px;background:var(--plan2)
 .camions{flex-wrap:wrap}.offres{display:flex;gap:9px;flex-wrap:wrap}.offres .act{display:grid;justify-items:center;line-height:1.2;gap:2px}.offres small{font:700 12.5px var(--fc);opacity:.85}
 .act:not(:disabled):active{transform:translateY(2px) scale(.97)}.carte,.plan{transition:transform .14s ease-out}.plan:hover:not(.clos){transform:translateY(-4px)}#invite{animation:surgit .16s ease-out}@keyframes surgit{from{opacity:0;transform:translateX(-50%) translateY(7px)}}
 @media(prefers-reduced-motion:reduce){#invite,#conseil{animation:none}.plan:hover:not(.clos){transform:none}}
+
+/* ---------- fondu vers le hangar, dépenses du musée ---------- */
+#fondu{position:fixed;inset:0;background:#0b0c10;opacity:0;pointer-events:none;transition:opacity .28s;z-index:4}#fondu.la{opacity:1}
+.depenses{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 18px;max-width:1180px}.depenses .libre{margin:0;max-width:none}

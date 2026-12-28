@@ -475,3 +475,7 @@ const PLANS = [];
   for (const i of G15) GF[i] = 1.5; const DIT = ['Plus grand, et avec les détails.', 'Celui-là ne tient plus dans une poche.', 'On voit enfin ses courbes.', 'Le même, vu de beaucoup plus près.', 'Il a mangé toute sa soupe.', 'Prévoyez de la place.'];
   PLANS.filter(p => GF[p.id]).forEach((p, i) => plan('g_' + p.id, p.nom + ' XXL', p.theme, p.rang, DIT[i % DIT.length], p.f, { opt: p.opt, ech: GF[p.id], grand: p.id }));
 })();
+
+/* ================= LES GÉANTS DU HANGAR : retaillés plus finement, montés avec de grosses briques ================= */
+const GEANTS = [['voilier', 'Le Voilier géant', 4, 90000, 1], ['fusee', 'La Fusée géante', 4, 180000, 1.2], ['phare', 'Le Phare géant', 3, 380000, 1.5], ['baleine', 'La Baleine géante', 3.5, 750000, 2], ['licorne', 'La Licorne géante', 3.5, 1400000, 2.5], ['trex', 'Le T-rex géant', 3, 2400000, 3.5], ['montgolfiere', 'La Montgolfière géante', 3, 3800000, 4.5], ['dragon', 'Le Dragon géant', 2, 6000000, 6]]
+  .map(([de, nom, ech, prix, mult]) => { const p = PLANS.find(q => q.id === de); return { id: 'h_' + de, de, nom, theme: p.theme, ech, prix, mult, f: p.f, opt: { ...(p.opt || {}), grandes: true }, geant: true }; });

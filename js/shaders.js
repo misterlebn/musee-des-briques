@@ -13,6 +13,7 @@ const LIEU = {
   nef: { x: 8, z0: -92.6, z1: -12.6, h: 9, voute: 13 },
   salle: { x0: 8.5, x1: 23.5, pas: 16, larg: 15, z: -13.1, h: 6.5 },
   hall: { x: 18, z0: -130, z1: -93.6, h: 22 },
+  hangar: { x: 30, z0: -257.4, z1: -185.4, h: 22, place: i => [i & 1 ? 15.6 : -15.6, -194.4 - (i >> 1) * 17.6] },
   fosse: { r: 4.1, fond: -7.6 },
   fosseHall: { r: 7.2, fond: -13 },
 };
@@ -63,6 +64,7 @@ Lieu lieu(vec3 P){
     else{float i=clamp(floor((-13.1-P.z)/16.),0.,4.);float s=sign(P.x);float z1=-13.1-16.*i;
       l.a=vec3(s>0.?8.5:-23.5,0.,z1-15.);l.b=vec3(s>0.?23.5:-8.5,6.5,z1);l.ciel=vec3(.72,.71,.69);l.sol=vec3(.44,.36,.29);l.mur=vec3(.44,.42,.40);l.par=vec3(.28,.19,.11);l.k=3;}
     l.amb=1.;
+  } else if(P.z<-170.){l.a=vec3(-30.,0.,-257.4);l.b=vec3(30.,22.,-185.4);l.ciel=vec3(.56,.61,.70);l.sol=vec3(.34,.30,.26);l.mur=vec3(.27,.25,.24);l.par=vec3(.25,.24,.22);l.k=0;l.amb=1.;
   } else {l.a=vec3(-18.,0.,-130.);l.b=vec3(18.,22.,-93.6);l.ciel=vec3(.66,.72,.86);l.sol=vec3(.44,.38,.32);l.mur=vec3(.40,.40,.44);l.par=vec3(.34,.31,.28);l.k=5;l.amb=P.y<-.05?exp(P.y*.2)*.8+.06:1.;}
   return l;
 }
@@ -327,7 +329,7 @@ void main(){
     vec4 q4=uInv*vec4(vec3(uc,z)*2.-1.,1.);vec3 P=q4.xyz/q4.w,E=uCam.xyz;float D=distance(P,E);
     float L=min(D,46.);vec3 dr=(P-E)/max(D,1e-3);const int S=18;float st=L/float(S);
     for(int i=0;i<S;i++){vec3 q=E+dr*st*(float(i)+a);vec3 c=(uS1*vec4(q,1.)).xyz*.5+.5;vec2 e=abs(c.xy-.5);if(max(e.x,e.y)>.495||c.z>1.)continue;
-      float den=q.z>12.3?1.:(q.z>-12.3?.42:.16);if(q.z<-93.)den=.5;if(q.y<-.1)den=0.;den*=1.-.5*clamp(q.y/12.,0.,1.);den*=.55+.45*sin(q.x*.55+sin(q.z*.42+uCam.w*.09)*1.7+uCam.w*.05)*sin(q.y*.8+q.z*.33-uCam.w*.07)+.2;vol+=texture(uSh1,vec3(c.xy,c.z-.0008))*den*st;}
+      float den=q.z>12.3?1.:(q.z>-12.3?.42:.16);if(q.z<-93.)den=q.z<-170.?.12:.5;if(q.y<-.1)den=0.;den*=1.-.5*clamp(q.y/12.,0.,1.);den*=.55+.45*sin(q.x*.55+sin(q.z*.42+uCam.w*.09)*1.7+uCam.w*.05)*sin(q.y*.8+q.z*.33-uCam.w*.07)+.2;vol+=texture(uSh1,vec3(c.xy,c.z-.0008))*den*st;}
     float ph=pow(max(dot(dr,uSun.xyz),0.),3.)*1.7+.42;vol*=uK.w*ph;
   }
   o=vec4(ao,vol,0.,1.);

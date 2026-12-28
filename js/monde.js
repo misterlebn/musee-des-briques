@@ -250,9 +250,23 @@ const rail = z.rail = new Geo(), portillon = z.portillon = new Geo(); const rr =
     const z = zone('cour', [3, -.1, 67.1, 25, 12, 110]), g = z.g; g.s(MAT.paves, '#b9bdc4').quad([4, -.02, 106], [24, -.02, 106], [24, -.02, 67.1], [4, -.02, 67.1]); g.s(MAT.tole, '#7f949b').boite(3.4, 0, 67.2, 4, 4.4, 106).boite(24, 0, 67.2, 24.6, 4.4, 106); g.s(MAT.murbrique, '#cfa58a').boite(3, 0, 106, 25, 9, 106.6); g.s(MAT.lisse, '#f4d58a').boite(11.2, -.015, 68, 11.35, -.01, 104).boite(16.2, -.015, 68, 16.35, -.01, 104); z.o.s(14).boite(3.4, 0, 67.2, 4, 4.4, 106).boite(24, 0, 67.2, 24.6, 4.4, 106);
   }
 
+  /* ================= HANGAR DES GÉANTS : loin derrière le musée, il se dessine donc tout seul ================= */
+  function hangar() {
+    const N = LIEU.hangar, X = N.x, z = zone('hangar', [-X - 1, -.2, N.z0 - 1, X + 1, N.h + 3.4, N.z1 + 1]), g = z.g, s = z.s; g.s(MAT.beton, '#cfd2d4').quad([-X, 0, N.z1], [X, 0, N.z1], [X, 0, N.z0], [-X, 0, N.z0]);
+    const m = (o, bas = 2.6) => { g.s(MAT.murbrique, '#e6cdbd'); mur(z, { ...o, y0: 0, y1: bas, trous: (o.trous || []).map(t => ({ ...t, y1: bas })) }); g.s(MAT.tole, '#a9c3d6'); mur(z, { ...o, y0: bas, y1: N.h, trous: (o.trous || []).filter(t => t.y1 > bas).map(t => ({ ...t, y0: bas })) }); };
+    m({ axe: 'z', p0: N.z1, p1: N.z1 + .4, a0: -X - .4, a1: X + .4, trous: [{ a0: -2.2, a1: 2.2, y0: 0, y1: 4.2 }] }); m({ axe: 'z', p0: N.z0 - .4, p1: N.z0, a0: -X - .4, a1: X + .4 }); for (const a of [-1, 1]) m({ axe: 'x', p0: a > 0 ? X : -X - .4, p1: a > 0 ? X + .4 : -X, a0: N.z0, a1: N.z1 });
+    // la porte vers le musée, fermée derrière nous
+    g.s(MAT.acier, '#D8121C', { ro: .3 }); for (const a of [-1, 1]) g.boiteCh(a > 0 ? .03 : -2.2, 0, N.z1 + .05, a > 0 ? 2.2 : -.03, 4.2, N.z1 + .3, .03); g.s(MAT.acier, '#c89b3c', { met: .8, ro: .25 }); for (const a of [-1, 1]) g.tube([a * .3, 1, N.z1 - .02], [a * .3, 2.2, N.z1 - .02], .035, 8); g.s(MAT.acier, '#F6B90A', { ro: .35 }).boite(-2.45, 0, N.z1 - .08, -2.2, 4.45, N.z1 + .05).boite(2.2, 0, N.z1 - .08, 2.45, 4.45, N.z1 + .05).boite(-2.45, 4.2, N.z1 - .08, 2.45, 4.45, N.z1 + .05); Panneaux.pose(s, Panneaux.S.musee, [1.7, 5.6, N.z1 - .03], [-3.4, 0, 0], [0, -.75, 0], .35);
+    sheds(z, -X, X, N.z0, 8, N.h); for (let k = 0; k <= 8; k++) { const zz = N.z0 + k * 9; poutreTreillis(z, -X, X, clamp(zz, N.z0 + .2, N.z1 - .2), N.h - 1.5, N.h - .02, '#c23a2c'); for (const a of [-1, 1]) { g.s(MAT.acier, '#c23a2c', { ro: .4 }).boite(a * (X - .3) - .2, 0, zz - .2, a * (X - .3) + .2, N.h - 1.4, zz + .2); z.o.s(14).boite(a * (X - .3) - .2, 0, zz - .2, a * (X - .3) + .2, N.h - 1.4, zz + .2); } }
+    // bandeau de fenêtres hautes et grandes lettres peintes
+    for (const a of [-1, 1]) for (let k = 0; k < 8; k++) { const A = N.z0 + 1.4 + k * 9, x = a * (X - .02); g.s(MAT.lisse, VERRE, { lum: 1.7 }); a < 0 ? g.quad([x, 13, A + 6.2], [x, 13, A], [x, 17.5, A], [x, 17.5, A + 6.2]) : g.quad([x, 13, A], [x, 13, A + 6.2], [x, 17.5, A + 6.2], [x, 17.5, A]); g.s(MAT.acier, '#50625e'); for (let q = 0; q <= 4; q++) g.boite(x - .05, 13, A + q * 1.55 - .04, x + .05, 17.5, A + q * 1.55 + .04); for (const y of [13, 15.25, 17.5]) g.boite(x - .05, y - .05, A, x + .05, y + .05, A + 6.2); }
+    Panneaux.pose(s, Panneaux.S.hangar, [-9, 10.6, N.z0 + .03], [18, 0, 0], [0, -2.6, 0], .3);
+    // l'allée, et une place marquée au sol pour chaque géant
+    g.s(MAT.lisse, '#F6B90A', { ro: .6 }); for (const x of [-7.4, 7.4]) g.boite(x - .07, 0, N.z0 + 1, x + .07, .006, N.z1 - 1, 'y'); for (let i = 0; i < 8; i++) { const p = N.place(i), r = 7.2; g.s(MAT.larme, '#8f98a0').boite(p[0] - r, 0, p[1] - r, p[0] + r, .06, p[1] + r, 'y'); g.s(MAT.lisse, '#F6B90A', { ro: .5 }); for (const q of [-1, 1]) { g.boite(p[0] - r, .06, p[1] + q * (r - .12) - .12, p[0] + r, .066, p[1] + q * (r - .12) + .12, 'y').boite(p[0] + q * (r - .12) - .12, .06, p[1] - r, p[0] + q * (r - .12) + .12, .066, p[1] + r, 'y'); } const a = p[0] > 0 ? 1 : -1, xc = a * 8.2, zc = p[1] + 5.4; g.s(MAT.acier, '#30343a').boite(xc - .16, 0, zc - .9, xc + .16, .1, zc + .9).boite(xc - .07, .1, zc - .6, xc + .07, 1.1, zc - .5).boite(xc - .07, .1, zc + .5, xc + .07, 1.1, zc + .6).boite(xc - .06, 1.05, zc - 1.05, xc + .06, 2.2, zc + 1.05); const xs = xc - a * .065; Panneaux.pose(s, Panneaux.S.geant[i], [xs, 2.14, a > 0 ? zc - 1 : zc + 1], [0, 0, a > 0 ? 2 : -2], [0, -1.03, 0], .75); obst(xc - .16, 0, zc - 1.05, xc + .16, 2.2, zc + 1.05); lampesFixes.push({ p: [a * 9.5, 17, p[1]], r: 27, c: [230, 200, 150] }); g.s(MAT.acier, '#30343a').cyl(a * 9.5, 17.1, p[1], .5, 17.6, 14); g.s(MAT.lisse, '#ffe9c4', { lum: 4 }).cyl(a * 9.5, 17.02, p[1], .44, 17.12, 14); g.s(MAT.acier, '#30343a').tube([a * 9.5, 17.5, p[1]], [a * 9.5, N.h - 1.4, p[1]], .03, 4); }
+  }
   /* ---------- fabrication ---------- */
   function construit() {
-    entrepot(); atelier(); cotes(); sousSol(); musee(); cour();
+    entrepot(); atelier(); cotes(); sousSol(); musee(); cour(); hangar();
     for (const k in Z) { const z = Z[k]; z.mesh = Moteur.maillage(z.g); z.mo = z.o.i.length ? Moteur.maillage(z.o) : null; z.ms = z.s.i.length ? Moteur.maillage(z.s) : null; if (z.murs) { z.mm = Moteur.maillage(z.murs); z.msol = z.sols.map(q => Moteur.maillage(q)); } if (z.rail) { z.mrail = Moteur.maillage(z.rail); z.mport = Moteur.maillage(z.portillon); z.rail = z.portillon = null; } if (z.cloison) { z.mc = Moteur.maillage(z.cloison.g); z.mcs = Moteur.maillage(z.cloison.s); } z.tris = z.g.i.length / 3; z.g = z.o = z.s = z.murs = z.sols = null; }
   }
   /* hauteur du sol */
@@ -262,7 +276,7 @@ const rail = z.rail = new Geo(), portillon = z.portillon = new Geo(); const rr =
   }
   /* dans quel lieu se trouve un point */
   function ou(x, y, z) {
-    if (z > 66.4) return x > 20.4 ? 'coffre' : 'sous'; if (z > 12.3) return x < -23.3 ? 'palettes' : x > 23.3 ? 'silo' : 'entrepot'; if (z > -12.3) return 'atelier'; if (z < -93.1) return 'hall'; if (Math.abs(x) < 8.25) return 'nef';
+    if (z > 66.4) return x > 20.4 ? 'coffre' : 'sous'; if (z > 12.3) return x < -23.3 ? 'palettes' : x > 23.3 ? 'silo' : 'entrepot'; if (z > -12.3) return 'atelier'; if (z < -170) return 'hangar'; if (z < -93.1) return 'hall'; if (Math.abs(x) < 8.25) return 'nef';
     const i = clamp(Math.floor((LIEU.salle.z - z) / LIEU.salle.pas), 0, 4); return 'salle' + (i * 2 + (x > 0 ? 1 : 0));
   }
   return { Z, murs, obst, lampesFixes, construit, sol, ou, salleZ, TUBES, bo, zone, carton, palette, banc };

@@ -189,11 +189,12 @@ const Moteur = (() => {
   /* ---------- maillages du décor ---------- */
   function maillage(g) { // g : Geo (geometrie.js)
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const [vb, ib, n] = g.pack();
-    vbo(vb); attr(0, 3, gl.FLOAT, false, 32, 0); attr(1, 4, gl.BYTE, true, 32, 12); attr(2, 2, gl.FLOAT, false, 32, 16); attr(3, 4, gl.UNSIGNED_BYTE, true, 32, 24); attr(4, 4, gl.UNSIGNED_BYTE, false, 32, 28, 0, true);
+    const b0 = vbo(vb); attr(0, 3, gl.FLOAT, false, 32, 0); attr(1, 4, gl.BYTE, true, 32, 12); attr(2, 2, gl.FLOAT, false, 32, 16); attr(3, 4, gl.UNSIGNED_BYTE, true, 32, 24); attr(4, 4, gl.UNSIGNED_BYTE, false, 32, 28, 0, true);
     const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    return { vao, n, type: ib instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, bb: g.bornes() };
+    return { vao, n, type: ib instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, bb: g.bornes(), bufs: [b0, e] };
   }
   const ID = M4.ident();
+  function jette(m) { gl.deleteVertexArray(m.vao); for (const b of m.bufs) gl.deleteBuffer(b); }
   function decor(m, M, t, lum = 1) { const o = use('decor'); gl.uniformMatrix4fv(o.u.uM, false, M || ID); gl.uniform4f(o.u.uTeinte, t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1, lum); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); stats.appels++; stats.tri += m.n / 3; }
   function decorOmbre(m, M, SP) { const o = use('decorO'); gl.uniformMatrix4fv(o.u.uSP, false, SP); gl.uniformMatrix4fv(o.u.uM, false, M || ID); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); stats.appels++; }
   function signes(m, M) { const o = use('signe'); gl.uniformMatrix4fv(o.u.uM, false, M || ID); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tx.signe); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); stats.appels++; }
@@ -381,7 +382,7 @@ const Moteur = (() => {
   }
   return {
     init, image, matieres, envoiSignes, majSigne, oeuvre, majOeuvre, libereOeuvre, traceOeuvre, ombreOeuvre, verre, chantier, etatBrique, envoiChantier, traceChantier, ombreChantier, libereChantier, maillage, decor, decorOmbre, signes, multi, traceMulti, ombreMulti, point, lampes, vignette, photo, niveaux, compile, taille, camera,
-    Vrac, FORMES, cam, eq, stats, NIVEAUX, programmes: P,
+    jette, Vrac, FORMES, cam, eq, stats, NIVEAUX, programmes: P,
     get gl() { return gl; }, get niveau() { return q; }, get reglage() { return reg; }, get largeur() { return L; }, get hauteur() { return H; }, get pret() { return ok; },
     set echelle(v) { echelle = v; }, get echelle() { return echelle; }, set ombre(v) { ombreAct = v; }, set sansPoints(v) { sansPoints = v; },
     lis(x, y) { const f = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.s.f); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.FLOAT, f); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return [...f]; }, // mise au point

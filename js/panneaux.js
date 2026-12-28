@@ -41,14 +41,14 @@ const Panneaux = (() => {
     S.bande = zone(512, 64, (k, w, h) => { for (let i = -2; i < 18; i++) { k.fillStyle = i & 1 ? '#1d1e22' : '#F6B90A'; k.beginPath(); k.moveTo(i * 32, h); k.lineTo(i * 32 + 32, h); k.lineTo(i * 32 + 64, 0); k.lineTo(i * 32 + 32, 0); k.fill(); } });
     S.fleche = zone(256, 128, (k) => { k.fillStyle = '#f3e9c8'; k.beginPath(); k.moveTo(10, 44); k.lineTo(150, 44); k.lineTo(150, 8); k.lineTo(246, 64); k.lineTo(150, 120); k.lineTo(150, 84); k.lineTo(10, 84); k.fill(); use(k, 256, 128, 40, 3); });
     S.facade = zone(1000, 165, (k, w, h) => { const t = 'MUSÉE DES BRIQUES', g = [1, 2, 3, 6, 5, 7, 8, 9]; k.font = `136px ${FT}`; k.textBaseline = 'middle'; let X = 20, j = 0; for (const ch of t) { const l = k.measureText(ch).width; if (ch !== ' ') { k.fillStyle = C(g[j++ % g.length]); k.fillText(ch, X, h / 2 + 8); } X += l + 10; } });
-    S.accueil = plaque('BILLETTERIE', C(1), '#fff', 480, 100); S.boutique = plaque('BOUTIQUE', C(2), '#1d1e22', 420, 100); S.cafe = plaque('CAFÉ DE LA BRIQUE', C(6), '#fff', 560, 100); S.reception = plaque('DIRECTION', '#1d1e22', '#fff', 400, 88); S.hall = plaque('GRAND HALL', C(2), '#1d1e22', 560, 104);
+    S.accueil = plaque('BILLETTERIE', C(1), '#fff', 480, 100); S.boutique = plaque('BOUTIQUE', C(2), '#1d1e22', 420, 100); S.cafe = plaque('CAFÉ DE LA BRIQUE', C(6), '#fff', 560, 100); S.reception = plaque('DIRECTION', '#1d1e22', '#fff', 400, 88); S.hall = plaque('GRAND HALL', C(2), '#1d1e22', 560, 104); S.hangar = plaque('HANGAR DES GÉANTS', C(5), '#fff', 720, 104);
     S.bientot = zone(560, 200, (k, w, h) => { k.fillStyle = '#f3f3ee'; k.fillRect(0, 0, w, h); k.fillStyle = '#1d1e22'; k.textAlign = 'center'; k.font = `74px ${FT}`; k.fillText('AILE À OUVRIR', w / 2, 92); k.font = `600 30px ${FC}`; k.fillText('Approchez-vous pour lancer les travaux', w / 2, 150); });
     // étiquettes vivantes : stock par couleur, cartels des œuvres, écrans
     S.tube = []; for (let i = 1; i < NBC; i++) S.tube[i] = zone(150, 72);
     S.cartel = []; for (let i = 0; i < 81; i++) S.cartel[i] = zone(204, 74);
     S.ecran = zone(420, 220); S.ecranTas = zone(420, 220); S.pigment = []; for (let i = 1; i < 16; i++) S.pigment[i] = zone(110, 60);
     S.photo = [0, 1, 2, 3].map(i => zone(336, 224, (k, w, h) => { const [f, c1, b1] = [[C(9), C(2), C(1)], [C(8), C(7), C(2)], [C(2), C(3), C(5)], [C(6), C(8), C(4)]][i]; k.fillStyle = f; k.fillRect(0, 0, w, h); canard(k, w / 2 - 14, h / 2 + 12, 1.75, c1, b1); })); // quatre canards, en attendant les photos du joueur
-    S.salle = []; for (let i = 0; i < 10; i++) S.salle[i] = zone(402, 80);
+    S.salle = []; for (let i = 0; i < 10; i++) S.salle[i] = zone(402, 80); S.geant = GEANTS.map(() => zone(420, 216));
     S.reste = H - ey - eh; Moteur.envoiSignes(c); c.width = c.height = 4;
   }
   function etiquetteTube(i, n, max) { const k0 = COULEURS[i]; maj(S.tube[i], (k, w, h) => { k.fillStyle = '#17181b'; k.fillRect(0, 0, w, h); k.fillStyle = k0.hex; k.fillRect(0, 0, w, 14); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; ajuste(k, nf(n), w - 14, 42, FT); k.fillText(nf(n), w / 2, 46); }); }

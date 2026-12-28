@@ -12,7 +12,7 @@ const PIECES = [
 const Convoyeurs = {
   G: new Map(), mode: 0, dir: 0, but: null, tour: 0, pTapis: 6, der: null, coul: 1,
   MODE: { 1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5 }, // touche du clavier -> pièce ; 3 : enlever, 8 : zone de la grue
-  cle: (x, z) => x + ',' + z, neuve: (x, z, d, t, k, g) => ({ x, z, d, t, k: k || 0, g: g ? 1 : 0, L: [], M: [], f: [], a: 0, b: 0, i: 0, nb: 0, deb: 0, tc: 0, v: 0, o: 0, dl: 0, dm: 1 }),
+  cle: (x, z) => x + ',' + z, neuve: (x, z, d, t, k, g) => ({ x, z, d, t, k: k || 0, g: g ? 1 : 0, L: [], M: [], f: [], a: 0, b: 0, i: 0, nb: 0, deb: 0, tc: 0, zf: 9, v: 0, o: 0, dl: 0, dm: 1 }),
   /* sorties possibles d'une case, puis forme de chaque tapis : droit, ouvert sur un côté, ou en virage */
   sorties(c) { return c.t === 2 ? [c.d, this.cote(c)] : c.t === 4 ? [c.d, (c.d + 1) & 3, (c.d + 3) & 3] : [c.d]; },
   formes() {
@@ -63,13 +63,22 @@ const Convoyeurs = {
   entre(c, col, cote, form, L = c.L) { const p = cote ? .5 : this.reste;  for (const i of L) if (Math.abs(i.p - p) < .23) return false; const it = { c: col, p, f: form === undefined ? 2 : form, l: cote ? cote * .5 : 0 }; let k = L.findIndex(i => i.p < p); if (k < 0) k = L.length; L.splice(k, 0, it); return true; },
   /* une brique qui voyage dans le sens d se présente sur la case n */
   recoit(n, col, form, d) {
-    if (!n || n.t === 1) return false; if (n.t === 3) { const L = d & 1 ? n.M : n.L, k = d & 1 ? 'dm' : 'dl'; if (L.length && n[k] !== d || !this.entre(n, col, 0, form, L)) return false; n[k] = d; return true; }
+    if (!n || n.t === 1 || n.f.length && n.zf < 2) return false; n.zf = 0; if (n.t === 3) { const L = d & 1 ? n.M : n.L, k = d & 1 ? 'dm' : 'dl'; if (L.length && n[k] !== d || !this.entre(n, col, 0, form, L)) return false; n[k] = d; return true; }
     const rel = (n.d - d + 4) % 4; if (n.v && rel === n.v) return this.entre(n, col, 0, form); return rel !== 2 && this.entre(n, col, rel === 0 ? 0 : rel === 1 ? 1 : -1, form);
   },
   /* elle quitte la case c dans le sens d : trémie, machine, monte-charge ou case suivante */
   sort(c, col, form, d) {
     const X = c.x + DIRS[d][0], Z = c.z + DIRS[d][1]; if (this.puits(X, Z)) { Tremie.entre(col, 1); Interface.stockSale = true; if (Math.random() < .15) { Son.clic(.2, 1, [X + .5, .6, Z + .5]); if (Math.random() < .3) Fx.poussiere([X + .5, .8, Z + .2], 1, .35); } return true; }
     if (d === 2 && E.zones.silo && Decolor.bouche(X, Z)) { if (!Decolor.bon(col)) { Tremie.entre(col, 1); return true; } return !!Decolor.entre(col, 1); } if (d === 0 && Monte.bouche(X, Z)) return Monte.entre(col); return this.recoit(this.G.get(this.cle(X, Z)), col, form, d);
+  },
+  /* une brique versée à la main se glisse dans le premier trou, même sur une ligne déjà occupée */
+  glisse(c, col) { if (c.t === 3) return this.entre(c, col, 0); const e = c.v ? .3 : .235; for (const p of c.t === 2 ? [.4, .15] : [.5, .22, .78, 0]) { if (c.L.some(q => Math.abs(q.p - p) < e)) continue; let k = c.L.findIndex(i => i.p < p); if (k < 0) k = c.L.length; c.L.splice(k, 0, { c: col, p, f: 2, l: 0 }); return true; } return false; },
+  /* où verser quand on vise cette case : une griffe ou un pont passent la main au tapis suivant */
+  accueille(c) { for (let i = 0; c && i < 6; i++) { if (c.t !== 1 && c.t !== 3) return c; const S = c.t === 1 ? [c.d] : [0, 1, 2, 3].filter(d => c.pont & 1 << d + 4); let n = null; for (const d of S) { n = this.G.get(this.cle(c.x + DIRS[d][0], c.z + DIRS[d][1])); if (n) break; } c = n; } return null; },
+  /* le tapis visé, ou le plus proche du regard */
+  proche(p, d) {
+    if (!this.G.size) return null; const s = this.sol(p[2]) , h = s + .32; let b = null, bs = .95; if (d[1] < -.04) { const t = Math.min(5.6, (p[1] - h) / -d[1]), c = this.G.get(this.cle(Math.floor(p[0] + d[0] * t), Math.floor(p[2] + d[2] * t))); if (c && (p[1] - h) / -d[1] <= 5.6) return this.accueille(c); }
+    const X = Math.floor(p[0]), Z = Math.floor(p[2]); for (let x = X - 5; x <= X + 5; x++) for (let z = Z - 5; z <= Z + 5; z++) { const c = this.G.get(this.cle(x, z)); if (!c || this.sol(z) !== s) continue; const v = [x + .5 - p[0], h - p[1], z + .5 - p[2]], t = V.dot(v, d); if (t < .2 || t > 5.4) continue; const e = Math.sqrt(Math.max(0, V.dot(v, v) - t * t)); if (e < bs) { bs = e; b = c; } } return this.accueille(b);
   },
   reste: 0, // ce qu'une brique a parcouru au-delà du bord : elle le garde sur la case suivante, sans à-coup
   /* place libre au-delà du bord : la dernière brique de la case suivante */
@@ -80,7 +89,7 @@ const Convoyeurs = {
   maj(dt) {
     if (!this.G.size) return; if ((this.tf = (this.tf || 0) - dt) <= 0) { this.tf = .4; this.formes(); } const r = Math.max(2, val('tapis')), v = r * .26; this.tour = (this.tour + dt * v) % 1; let act = 0, pr = null, dm = 1e9;
     for (const c of this.G.values()) {
-      if (c.t === 1) { this.griffe(c, dt); continue; } if (c.f.length) { c.a += dt * r; while (c.a >= 1 && c.f.length) { if (!this.entre(c, c.f[0], 0)) { c.a = Math.min(c.a, 1); break; } c.f.shift(); c.a -= 1; } }
+      if (c.t === 1) { this.griffe(c, dt); continue; } if (c.f.length) { c.a += dt * r; while (c.a >= 1 && c.f.length) { if (!this.glisse(c, c.f[0])) { c.a = Math.min(c.a, 1); break; } c.f.shift(); c.zf++; c.a -= 1; } }
       const d = c.d; if (c.t === 3) { act += this.voie(c, c.L, v, dt, () => [c.dl]); act += this.voie(c, c.M, v, dt, () => [c.dm]); } else if (c.t === 2) act += this.voie(c, c.L, v, dt, q => [q.c === c.k ? this.cote(c) : d]); else if (c.t === 4) { act += this.voie(c, c.L, v, dt, () => { const S = [d, (d + 1) & 3, (d + 3) & 3], i = c.i = (c.i + 1) % 3; return [S[i], S[(i + 1) % 3], S[(i + 2) % 3]]; }); } else act += this.voie(c, c.L, v, dt, () => [d]);
       if (c.t === 5) { c.tc += dt; if (c.tc > 4) { c.deb = Math.round(lerp(c.deb, c.nb / c.tc * 60, c.deb ? .6 : 1)); c.nb = c.tc = 0; } } else c.nb = 0;
       if (c.L.length) { const q = Math.hypot(c.x - Joueur.p[0], c.z - Joueur.p[2]); if (q < dm) { dm = q; pr = c; } }
@@ -102,7 +111,8 @@ const Convoyeurs = {
   },
   prepare(vr, cam) {
     const D = Moteur.reglage.tenons; for (const c of this.G.values()) {
-      if (c.t === 1 || !c.L.length && !(c.M && c.M.length)) continue; const y = this.sol(c.z); if (!Frustum.sphere(cam.fru, c.x + .5, y + .3, c.z + .5, 1)) continue; const pr = Math.hypot(c.x - cam.p[0], c.z - cam.p[2]) < D * 1.1;
+      if (c.t === 1 || !c.L.length && !(c.M && c.M.length) && !c.f.length) continue; const y = this.sol(c.z); if (!Frustum.sphere(cam.fru, c.x + .5, y + .3, c.z + .5, 1)) continue; const pr = Math.hypot(c.x - cam.p[0], c.z - cam.p[2]) < D * 1.1;
+      if (c.f.length) { const n = Math.min(18, Math.ceil(c.f.length / 3) + 2, c.f.length); for (let i = 0; i < n; i++) { const e = i < 9 ? 0 : i < 14 ? 1 : 2, a = i * 2.4 + c.x, r = [.34, .22, .1][e] * Math.sqrt((i % 5 + .6) / 5), s = Math.sin(a * .7), w = Math.cos(a * .7); vr.add(2, pr, c.x + .5 + Math.cos(a) * r, y + .47 + e * .1, c.z + .5 + Math.sin(a) * r, .92, 0, s, 0, w, c.f[i], 0); } }
       const file = (L, d, haut) => { const [dx, dz] = DIRS[d], din = c.v ? (d - c.v) & 3 : 0, [ix, iz] = DIRS[din]; for (const q of L) { let t = q.p - .5, X = dx * t - dz * q.l, Z = dz * t + dx * q.l, Y = .375, a = -d * Math.PI / 2 + q.l * Math.PI; if (c.v) { const u = clamp(q.p, 0, 1) * Math.PI / 2, co = Math.cos(u) * .5, si = Math.sin(u) * .5; X = (dx - ix) * .5 - co * dx + si * ix; Z = (dz - iz) * .5 - co * dz + si * iz; a = -d * Math.PI / 2 + (c.v === 1 ? 1 : -1) * (Math.PI / 2 - u); } if (haut) Y += .46 * Math.sin(Math.PI * clamp(q.p, 0, 1)); if (c.t === 2 && q.c === c.k && t > 0) { const [ex, ez] = DIRS[this.cote(c)]; X = ex * t; Z = ez * t; a -= (c.g ? -1 : 1) * Math.min(1, t * 4) * Math.PI / 2; } const s = Math.sin(a / 2), w = Math.cos(a / 2); vr.add(q.f === 0 ? 2 : q.f, pr, c.x + .5 + X, y + Y, c.z + .5 + Z, .92, 0, s, 0, w, q.c, 0); } };
       if (c.t === 3) { file(c.L, c.dl || 0); file(c.M, c.dm || 1, true); } else file(c.L, c.d);
     }
@@ -126,6 +136,7 @@ const Convoyeurs = {
       const M = M4.trs([x, y, z], c.t === 3 ? 0 : a); (c.v ? Objets.tapisV[c.v === 1 ? 0 : 1] : Objets.tapisM[c.t === 3 ? 0 : c.o]).i.add(M, B1); if (c.t) this.pieceDe(c, tr, SP); if (!SP && c.v) { const s = c.v === 1 ? 1 : -1; for (let i = 0; i < 4; i++) { const u = (i / 4 + this.tour) % 1 * Math.PI / 2; Objets.latte.i.add(M4.mul(M, M4.trs([s * (.5 - .5 * Math.sin(u)), 0, -.5 + .5 * Math.cos(u)], s * (Math.PI / 2 - u))), B1); } if (this.mode) Moteur.decor(Objets.chevron, M4.mul(M, M4.trs([s * .1, .03, -.1], s * Math.PI / 4))); } else if (!SP) { const sens = c.t === 3 && c.dl === 2 ? -1 : 1; for (let i = 0; i < 4; i++) { const q = ((i / 4 + this.tour * sens) % 1 + 1) % 1; Objets.latte.i.add(M4.mul(M, M4.trs([0, 0, .5 - q])), B1); } if (this.mode && c.t !== 3) Moteur.decor(Objets.chevron, M4.mul(M, M4.trs([0, .03, 0]))); }
     }
     for (const i of I) if (i.nb) { i.envoi(); SP ? Moteur.ombreMulti(i, SP) : Moteur.traceMulti(i); }
+    if (!SP && !this.mode && this.marque && Jeu.trame - this.mt < 3) { const c = this.marque, y = this.sol(c.z) + .43, k = 1.1 + .5 * Math.sin(Jeu.temps * 6); for (const [a, b, l, p] of [[0, -.47, .96, .035], [0, .47, .96, .035], [-.47, 0, .035, .96], [.47, 0, .035, .96]]) Moteur.decor(Unites.lum, M4.trs([c.x + .5 + a, y, c.z + .5 + b], 0, [l, .03, p]), [k, k * .75, .05]); }
     if (SP || !this.mode || !this.but) return; const b = this.but; if (this.mode === 8) return Grue.fantome(b); if (this.mode === 2 && !b.c || b.c && b.c.t === 1) { const R = b.x < -23 ? 3 : 3.9; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, X = b.x + .5 + Math.cos(a) * R, Z = b.z + .5 + Math.sin(a) * R, T = b.s ? Monde3.tasSous : Monde3.tas; Moteur.decor(Unites.lum, M4.trs([X, b.s + T.haut(X, Z) + .05, Z], -a, [.05, .05, .3]), [.25, .75, 1.3]); } }
     const t = this.MODE[this.mode], a = -(b.c ? b.c.d : this.dir) * Math.PI / 2, M = M4.trs([b.x + .5, b.s + .01, b.z + .5], a, 1.001), chg = b.c && t > 1 && b.c.t !== t && b.c.t !== 1, ok = this.mode === 3 ? !!b.c : (b.ok && !b.c || chg); Moteur.decor(Unites.lum, M4.trs([b.x + .5, b.s + .012, b.z + .5], 0, [.98, .012, .98]), this.mode === 3 ? [1, .25, .1] : ok ? [.2, .9, .35] : b.c ? [.3, .6, 1] : [1, .1, .08]);
     if (this.mode !== 3 && ok) { if (!chg) Moteur.decor(t === 1 ? Objets.griffe : Objets.tapis, M); if (t > 1) this.pieceDe({ x: b.x, z: b.z, d: chg ? b.c.d : this.dir, t, k: this.coul, g: 0 }, tr, false, true); Moteur.decor(Objets.chevron, M4.mul(M, M4.trs([0, t === 1 ? .25 : .04, 0]))); }
