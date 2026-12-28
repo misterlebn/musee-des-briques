@@ -477,5 +477,5 @@ const PLANS = [];
 })();
 
 /* ================= LES GÉANTS DU HANGAR : retaillés plus finement, montés avec de grosses briques ================= */
-const GEANTS = [['voilier', 'Le Voilier géant', 4, 90000, 1], ['fusee', 'La Fusée géante', 4, 180000, 1.5], ['phare', 'Le Phare géant', 3, 380000, 2], ['baleine', 'La Baleine géante', 3.5, 750000, 3], ['licorne', 'La Licorne géante', 3.5, 1400000, 4], ['trex', 'Le T-rex géant', 3, 2400000, 6], ['montgolfiere', 'La Montgolfière géante', 3, 3800000, 8], ['dragon', 'Le Dragon géant', 2, 6000000, 12]]
+const GEANTS = [['voilier', 'Le Voilier géant', 4, 90000, 1], ['fusee', 'La Fusée géante', 4, 180000, 1.2], ['phare', 'Le Phare géant', 3, 380000, 1.5], ['baleine', 'La Baleine géante', 3.5, 750000, 2], ['licorne', 'La Licorne géante', 3.5, 1400000, 2.5], ['trex', 'Le T-rex géant', 3, 2400000, 3.5], ['montgolfiere', 'La Montgolfière géante', 3, 3800000, 4.5], ['dragon', 'Le Dragon géant', 2, 6000000, 6]]
   .map(([de, nom, ech, prix, mult]) => { const p = PLANS.find(q => q.id === de); return { id: 'h_' + de, de, nom, theme: p.theme, ech, prix, mult, f: p.f, opt: { ...(p.opt || {}), grandes: true }, geant: true }; });
