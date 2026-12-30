@@ -171,7 +171,7 @@ void main(){
 #endif`;
 const FS_DECOR = `
 in vec3 vP;in vec3 vN;in vec2 vU;in vec4 vC;flat in uvec4 vM;
-uniform sampler2DArray uTa;uniform sampler2DArray uTn;uniform vec4 uTeinte;
+uniform sampler2DArray uTa;uniform sampler2DArray uTn;uniform vec4 uTeinte;uniform sampler2D uRf;
 out vec4 o;
 void main(){
   vec3 N0=normalize(vN);vec3 V=normalize(uCam.xyz-vP);
@@ -187,6 +187,13 @@ void main(){
   if(vM.y==1u)e=sl(vC.rgb)*em*8.;          // surface lumineuse
   if(vM.y==2u){float f=pow(1.-max(dot(N0,V),0.),3.);e=sl(vC.rgb)*em*8.*(.35+.65*f);}
   gPlat=.85;vec3 c=eclaire(vP,N,N0,V,alb,ro,metal,n.z,e*uTeinte.a);
+  if(vM.y==3u){float b=1.-abs(dot(N0,V));c+=alb*(.07+.30*b*b+.25*pow(max(dot(-V,uSun.xyz),0.),3.));} // feuillage : la lumiere traverse
+  // sols polis du musee : image en miroir
+  if(uFront.w>.5&&N0.y>.9&&abs(vP.y)<.04&&(vM.x==5u||vM.x==6u||vM.x==13u)){
+    vec2 ts=vec2(textureSize(uRf,0));vec2 u=gl_FragCoord.xy*.5/ts+(N.xz-N0.xz)*.018;float dy=(1.+ro*7.)/ts.y;
+    vec4 rr=texture(uRf,u)*.5+texture(uRf,u+vec2(0.,dy))*.25+texture(uRf,u-vec2(0.,dy))*.25;
+    float f=1.-max(dot(N0,V),0.);float k=(vM.x==5u?.09:.17)+.5*f*f*f;c=c*(1.-k*rr.a)+rr.rgb/uOpt.y*k;
+  }
   o=vec4(c*uOpt.y,1.);
 }`;
 
@@ -261,6 +268,7 @@ void main(){
   float op=1.;
   if(pal.a>.5&&pal.a<1.5){ro=.06;em=.06;alb=mix(alb,vec3(1.),.3);if(uFx.x<.5&&vP.y<-.4&&vP.z>66.){float q=.5+.5*sin(uCam.w*1.3+vP.x*.9+vP.z*.7);alb=mix(alb,vec3(.35,.8,1.),.55);em=.16+.3*q*q;}}
   vec3 c=eclaire(vP,N,Ng,V,alb*(uFx.x>2.5?.35:1.),ro,metal,ao,alb*em);
+  if(pal.a>.5&&pal.a<1.5){float t=pow(max(dot(-V,uSun.xyz),0.),3.);c+=alb*uSunC.rgb*t*.9+alb*.10*(1.-abs(dot(N,V)));} // translucide
   if(uFx.x>2.5){float f=pow(1.-abs(dot(N,V)),3.);op=clamp(.16+f*.55+dot(c,vec3(.12)),0.,1.);o=vec4(c*uOpt.y*mix(op,1.,.45),op);return;} // verre : reflets
   if(vC.y>1.5)c=mix(c,alb*1.6+.25,.35+.25*sin(uCam.w*9.)); // brique visee
   if(uFx.x>.5&&uFx.x<1.5){float f=pow(1.-abs(dot(N,V)),2.);c=alb*(.55+uFx.z*.6)+f*.5;op=uFx.y;if(vC.y<-1.5){c=alb*1.5+.3+.2*sin(uCam.w*10.);op=min(1.,uFx.y+.4);}}
@@ -347,12 +355,14 @@ in vec2 vU;uniform sampler2D uA;uniform vec2 uPx;out vec4 o;
 void main(){vec2 p=uPx;vec3 c=texture(uA,vU+vec2(-2.*p.x,0.)).rgb+texture(uA,vU+vec2(-p.x,p.y)).rgb*2.+texture(uA,vU+vec2(0.,2.*p.y)).rgb+texture(uA,vU+p).rgb*2.+texture(uA,vU+vec2(2.*p.x,0.)).rgb+texture(uA,vU+vec2(p.x,-p.y)).rgb*2.+texture(uA,vU+vec2(0.,-2.*p.y)).rgb+texture(uA,vU-p).rgb*2.;o=vec4(c/12.,1.);}`;
 const FS_FINAL = `
 in vec2 vU;uniform sampler2D uA;uniform sampler2D uB;uniform sampler2D uC;uniform vec4 uK; // exposition, halo, voile, fondu
-uniform vec4 uFlash;out vec4 o;
+uniform vec4 uFlash;uniform float uFl;out vec4 o;
 /* courbe Khronos PBR Neutral : garde les couleurs vives */
 vec3 neutre(vec3 c){const float s=.76,d=.15;float x=min(c.r,min(c.g,c.b));float f=x<.08?x-6.25*x*x:.04;c-=f;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float k=1.-s;float n=1.-k*k/(p+k-s);c*=n/p;float g=1.-1./(d*(p-n)+1.);return mix(c,vec3(n),g);}
 float h(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){
-  vec3 c=texture(uA,vU).rgb/uOpt.y;vec2 v=texture(uB,vU).rg;
+  vec3 c=texture(uA,vU).rgb;
+  if(uFl>.002){vec2 d=vU-.5;vec2 pas=d*uFl*.052*smoothstep(.10,.55,length(d))/6.;float j=h(gl_FragCoord.xy);for(int i=1;i<7;i++)c+=texture(uA,vU-pas*(float(i)-j)).rgb;c/=7.;} // flou de vitesse, le centre reste net
+  c/=uOpt.y;vec2 v=texture(uB,vU).rg;
   c*=mix(1.,v.r,.85);c+=uSunC.rgb*v.g;c+=texture(uC,vU).rgb/uOpt.y*uK.y;
   c*=uK.x;vec2 q=vU-.5;c*=1.-dot(q,q)*uK.z;float lu=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c*mix(vec3(.93,.98,1.09),vec3(1.035,1.,.955),smoothstep(.02,.55,lu)),.8);c=max(mix(vec3(lu),c,1.07),0.);c*=mix(.80,1.04,smoothstep(0.,.42,lu));c=neutre(c);
   c=mix(c,uFlash.rgb,uFlash.a);c*=uK.w;if(uOpt.x>.5)c=vec3(v.r);

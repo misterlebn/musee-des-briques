@@ -161,6 +161,13 @@ const Scene = {
     Gestes.opaque(); if (c.p[2] > -14) { Convoyeurs.opaque(f); Caisses.opaque(f); Camion.dessine(null, f); Titre.opaque(); Peinture.opaque(); Decolor.opaque(f); Monte.opaque(f); Grue.opaque(f); if (Tubes.v && c.p[2] < 34) Tubes.v.trace(); } else this.portes((m, Mx) => M.decor(m, Mx)); for (const s of Chantier.sites) if ((!s.hall || E.hall && !E.fin) && s.proche()) s.opaque(); Editeur.opaque(); Reseau.opaque(); Histoire.opaque(f); const n = Robots.L.length; if (n) { Robots.opaque(f); } Jeu.vrac.envoi(); Jeu.vrac.trace();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); for (const q of L) { if (q.ms) M.signes(q.ms); if (q.mcs && !E.salles[+q.nom.slice(5)]) M.signes(q.mcs); } Musee.signes(); Hangar.signes(); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND);
   },
+  /* sols du musée : faut-il un reflet, et qu'y voit-on */
+  miroir() { const c = Moteur.cam.p, z = Monde.ou(...c), r = E.opt.refl; if (!(z === 'nef' || z === 'hall' || z.startsWith('salle'))) return false; return r === undefined || r === 'auto' ? Moteur.niveau >= 2 : !!r; },
+  reflet() {
+    const M = Moteur, f = M.cam.fru; Musee.opaque(); Decor.opaque(f);
+    for (const q of this.zones()) { M.decor(q.mesh); if (q.mm) { const r = +q.nom.slice(5); M.decor(q.mm, null, hexRgb(DECO.mur[E.deco[r].mur][1])); } if (q.mc && !E.salles[+q.nom.slice(5)]) M.decor(q.mc); }
+    this.portes((m, Mx) => M.decor(m, Mx)); Reseau.opaque(); if (Robots.L.length) Robots.opaque(f);
+  },
   transparent() { const gl = Moteur.gl; for (const s of Chantier.sites) if ((!s.hall || E.hall && !E.fin) && s.proche()) s.transparent(); Editeur.transparent(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); Moteur.verre(Jeu.verres); },
   arme() { if (Jeu.commence && !(Jeu.intro > .25)) Joueur.arme(); },
 };

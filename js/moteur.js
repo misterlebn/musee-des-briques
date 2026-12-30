@@ -43,7 +43,7 @@ const Moteur = (() => {
     const n = gl.getProgramParameter(o.p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const f = gl.getActiveUniform(o.p, i); const nm = f.name.replace('[0]', ''); o.u[nm] = gl.getUniformLocation(o.p, f.name); }
     const bi = gl.getUniformBlockIndex(o.p, 'Trame'); if (bi !== gl.INVALID_INDEX) gl.uniformBlockBinding(o.p, bi, 0);
-    const S = { uSh0: 0, uSh1: 1, uTa: 2, uTn: 3, uTx: 4, uA: 5, uB: 6, uC: 7, uZ: 8 };
+    const S = { uSh0: 0, uSh1: 1, uTa: 2, uTn: 3, uTx: 4, uA: 5, uB: 6, uC: 7, uZ: 8, uRf: 9 };
     for (const k in S) if (o.u[k]) gl.uniform1i(o.u[k], S[k]);
     if (o.u.uPal) gl.uniform4fv(o.u.uPal, palette());
     gl.deleteShader(o.a); gl.deleteShader(o.b); o.pret = true; return o;
@@ -263,13 +263,32 @@ const Moteur = (() => {
   function taille(force) {
     const r = Math.min(window.devicePixelRatio || 1, reg.dpr) * echelle, w = Math.max(64, Math.round(toile.clientWidth * r)), h = Math.max(64, Math.round(toile.clientHeight * r));
     if (w === L && h === H && !force) return; L = w; H = h; toile.width = w; toile.height = h;
-    libere(fb.s); libere(fb.v); libere(fb.v2); (fb.b || []).forEach(libere);
+    libere(fb.s); libere(fb.v); libere(fb.v2); (fb.b || []).forEach(libere); libereMiroir();
     gl.activeTexture(gl.TEXTURE15);
     const ms = Math.min(reg.msaa, msaa); fb.s = scene(w, h, ms);
     const w2 = Math.max(2, w >> 1), h2 = Math.max(2, h >> 1), rg = hdr ? [gl.RG16F, gl.RG, gl.HALF_FLOAT] : [gl.RG8, gl.RG, gl.UNSIGNED_BYTE]; fb.v = cible(w2, h2, rg); fb.v2 = cible(w2, h2, rg);
     fb.b = []; let a = w2, b = h2; for (let i = 0; i < 5; i++) { fb.b.push(cible(a, b, fmtHdr())); a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); cam.asp = w / h;
   }
+
+  /* ---------- reflet des sols : la scène en miroir, au quart des points ---------- */
+  function libereMiroir() { const m = fb.m; if (!m) return; gl.deleteTexture(m.t); gl.deleteRenderbuffer(m.z); gl.deleteFramebuffer(m.f); fb.m = null; }
+  function miroir(scn) {
+    if (!fb.m) {
+      const w = Math.max(2, L >> 1), h = Math.max(2, H >> 1), F = fmtHdr(); gl.activeTexture(gl.TEXTURE15);
+      const t = texture2D(w, h, F[0], F[1], F[2], gl.LINEAR), z = gl.createRenderbuffer(), f = gl.createFramebuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z);
+      fb.m = { t, z, f, w, h };
+    }
+    const m = fb.m, vp = cam.vp, fru = cam.fru;
+    cam.vp = M4.mul(vp, M4.trs([0, 0, 0], 0, [1, -1, 1])); cam.fru = Frustum.from(cam.vp);
+    ecritTrame(temps0); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, null); lieTextures(); cour = null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.w, m.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.frontFace(gl.CW); scn.reflet(); gl.frontFace(gl.CCW);
+    cam.vp = vp; cam.fru = fru;
+  }
+  let temps0 = 0;
 
   /* ---------- initialisation ---------- */
   function init(c, niveau = 2) {
@@ -297,7 +316,7 @@ const Moteur = (() => {
   const lum = []; // lampes candidates : {p, r, c, d, a (cos ext), b (cos int)}
   function lampes(l) { lum.length = 0; for (const x of l) lum.push(x); }
   let sp0 = null, sp1 = null, ombreAct = true;
-  const eq = { expo: 1, voile: .62, halo: .07, vol: .0125, fondu: 1, flash: [1, 1, 1, 0], soleil: 6.1, couleur: [1, .86, .66] };
+  const eq = { expo: 1, voile: .62, halo: .07, vol: .0125, fondu: 1, flash: [1, 1, 1, 0], flou: 0, soleil: 6.1, couleur: [1, .86, .66] };
   function matOmbre(centre, demi, prof, n) { // projection orthographique calée sur la grille des texels
     const up = [0, 1, 0], v = M4.look([0, 0, 0], V.mul(SOLEIL, -1), up), c = M4.point(v, centre), t = 2 * demi / n;
     c[0] = Math.round(c[0] / t) * t; c[1] = Math.round(c[1] / t) * t;
@@ -330,8 +349,9 @@ const Moteur = (() => {
       if (!sp1 || nTrame % (q < 2 ? 3 : 2) === 0 || scn.force) { sp1 = matOmbre(V.mad(cam.p, V.norm(f), 20), 44, 70, reg.omb); passeOmbre(fb.o1, sp1, 1, scn); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    ecritTrame(temps);
-    lieTextures();
+    temps0 = temps; const rf = !!(scn.miroir && scn.miroir()); if (rf) miroir(scn);
+    ecritTrame(temps); if (rf) { ubo.d[71] = 1; gl.bufferSubData(gl.UNIFORM_BUFFER, 0, ubo.d); }
+    lieTextures(); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, rf ? fb.m.t : null);
     const s = fb.s; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fm); gl.viewport(0, 0, s.w, s.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     scn.opaque();
     const c = use('ciel'); gl.uniformMatrix4fv(c.u.uInv, false, cam.inv); gl.bindVertexArray(tx.vide); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -356,7 +376,7 @@ const Moteur = (() => {
     if (reg.ao || reg.vol) { o = use('flou'); lie(5, fb.v.t); gl.uniform2f(o.u.uD, 1 / fb.v.w, 0); plein(fb.v2); lie(5, fb.v2.t); gl.uniform2f(o.u.uD, 0, 1 / fb.v.h); plein(fb.v); }
     o = use('baisse'); let src = s.tc, sw = s.w, sh = s.h; for (let i = 0; i < fb.b.length; i++) { lie(5, src); gl.uniform2f(o.u.uPx, 1 / sw, 1 / sh); gl.uniform1f(o.u.uSeuil, i ? 0 : 1.5 * (hdr ? 1 : .22)); plein(fb.b[i]); src = fb.b[i].t; sw = fb.b[i].w; sh = fb.b[i].h; }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); o = use('monte'); for (let i = fb.b.length - 1; i > 0; i--) { lie(5, fb.b[i].t); gl.uniform2f(o.u.uPx, .5 / fb.b[i].w, .5 / fb.b[i].h); plein(fb.b[i - 1]); } gl.disable(gl.BLEND);
-    o = use('final'); lie(5, s.tc); lie(6, fb.v.t); lie(7, fb.b[0].t); gl.uniform4f(o.u.uK, eq.expo, eq.halo, eq.voile, eq.fondu); gl.uniform4fv(o.u.uFlash, eq.flash); plein(null);
+    o = use('final'); lie(5, s.tc); lie(6, fb.v.t); lie(7, fb.b[0].t); gl.uniform4f(o.u.uK, eq.expo, eq.halo, eq.voile, eq.fondu); gl.uniform4fv(o.u.uFlash, eq.flash); gl.uniform1f(o.u.uFl, eq.flou || 0); plein(null);
   }
 
   /* ---------- vignettes : une œuvre sur fond transparent ---------- */

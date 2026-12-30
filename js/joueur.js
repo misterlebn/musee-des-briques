@@ -48,6 +48,7 @@ const Joueur = {
     const t = Monde3.tasA(this.p[0], this.p[2]); this.surTas = !!t && t.haut(this.p[0], this.p[2]) > .12;
     const m = Math.hypot(this.v[0], this.v[2]); if (this.sol && m > .5) { const av = this.pas; this.pas += m * dt * (court ? .52 : .62); if (Math.floor(this.pas * 2) !== Math.floor(av * 2)) Son.pas(this.matiere(), court ? 1.2 : .9); this.bob = damp(this.bob || 0, 1, 8, dt); } else this.bob = damp(this.bob || 0, 0, 8, dt);
     Gestes.maj(dt); this.oeilY = damp(this.oeilY, this.p[1], this.sol ? 20 : 60, dt); if (Math.abs(this.oeilY - this.p[1]) > 1) this.oeilY = this.p[1]; const C = Moteur.cam; if (!Jeu.scene) { C.p = [this.p[0], this.oeilY + this.h + Math.sin(this.pas * TAU * 2) * .028 * this.bob, this.p[2]]; C.yaw = this.yaw; C.pitch = this.pitch; C.roulis = Math.sin(this.pas * TAU) * .0035 * this.bob; C.fov = damp(C.fov, (o.fov + (court && m > 3 ? 5 : 0) + Gestes.fov) * DEG_, 6, dt); }
+    Moteur.eq.flou = damp(Moteur.eq.flou || 0, actif && court && o.flou !== false && !Gestes.calme ? clamp((m / (4.3 * val('bottes')) - 1.05) / .45, 0, 1) : 0, 7, dt);
   },
   matiere() { if (this.surTas) return 'tas'; const z = Monde.ou(...this.p); return z === 'atelier' ? 'bois' : z === 'nef' || z.startsWith('salle') ? 'bois' : z === 'hall' ? 'marbre' : 'beton'; },
   collide() {
