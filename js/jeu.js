@@ -164,7 +164,7 @@ const Scene = {
   /* sols du musée : faut-il un reflet, et qu'y voit-on */
   miroir() { const c = Moteur.cam.p, z = Monde.ou(...c), r = E.opt.refl; if (!(z === 'nef' || z === 'hall' || z.startsWith('salle'))) return false; return r === undefined || r === 'auto' ? Moteur.niveau >= 2 : !!r; },
   reflet() {
-    const M = Moteur, f = M.cam.fru; Musee.opaque(); Decor.opaque(f);
+    const M = Moteur, f = M.cam.fru, R = M.reglage, t = R.tenons; R.tenons = 0; Musee.portee = 16; Musee.opaque(); Musee.portee = 0; R.tenons = t; Decor.opaque(f); // œuvres reflétées : les proches, sans tenons
     for (const q of this.zones()) { M.decor(q.mesh); if (q.mm) { const r = +q.nom.slice(5); M.decor(q.mm, null, hexRgb(DECO.mur[E.deco[r].mur][1])); } if (q.mc && !E.salles[+q.nom.slice(5)]) M.decor(q.mc); }
     this.portes((m, Mx) => M.decor(m, Mx)); Reseau.opaque(); if (Robots.L.length) Robots.opaque(f);
   },
